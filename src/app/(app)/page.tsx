@@ -89,7 +89,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Sales vs purchases (monthly)">
           <TrendChart data={d.trend} series={[{ key: "sales", label: "Sales" }, { key: "purchases", label: "Purchases" }]} />
         </Card>
@@ -108,7 +108,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {canProfit && (
           <Card title="Revenue & profit (monthly)">
             <TrendChart type="line" data={d.profitTrend} series={[{ key: "revenue", label: "Net sales" }, { key: "gross", label: "Gross profit" }, { key: "net", label: "Net profit", color: "#15803D" }]} />
@@ -122,7 +122,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Recent transactions" padded={false} actions={<Link href="/reports" className="link text-xs">All reports</Link>}>
           {d.recent.length === 0 ? <EmptyState title="No transactions yet" description="Post your first purchase or sale to see activity here." /> : (
             <Table>

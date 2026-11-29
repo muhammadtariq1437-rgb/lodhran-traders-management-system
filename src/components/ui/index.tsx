@@ -25,7 +25,7 @@ export function ButtonLink({ variant = "primary", size = "md", className, ...p }
 
 export function Card({ className, title, actions, children, padded = true }: { className?: string; title?: ReactNode; actions?: ReactNode; children: ReactNode; padded?: boolean }) {
   return (
-    <section className={cn("card", className)}>
+    <section className={cn("card min-w-0", className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <h2 className="text-sm font-semibold text-ink">{title}</h2>

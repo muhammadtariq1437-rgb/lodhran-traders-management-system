@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
       <div className="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
         <Card title="Statement" padded={false}>
-          <table className="w-full">
+          <div className="overflow-x-auto"><table className="w-full min-w-[480px]">
             <thead><tr><th className="th">Line</th><th className="th text-right">This period</th><th className="th text-right">Previous</th><th className="th text-right">Change</th></tr></thead>
             <tbody>
               <Line label="Gross sales" value={cur.grossSales} prevValue={before.grossSales} />
@@ -53,7 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <Line label="Other expenses (cash adjustments)" value={cur.otherExpenses} prevValue={before.otherExpenses} neg />
               <Line label="Net operating profit" value={cur.netProfit} prevValue={before.netProfit} strong />
             </tbody>
-          </table>
+          </table></div>
           <p className="border-t border-line px-4 py-2 text-xs text-muted">Unsold stock stays in inventory. Receipts and supplier payments are not revenue or expense. Freight is counted once — either in COGS (capitalized) or as Bilty/Freight expense.</p>
         </Card>
         <div className="space-y-4">
