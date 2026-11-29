@@ -21,6 +21,7 @@ async function main() {
   }
   const ownerUser = process.env.SEED_OWNER_USERNAME || "owner";
   const staffUser = process.env.SEED_STAFF_USERNAME || "staff";
+  const fromEnv = !!(process.env.SEED_OWNER_PASSWORD && process.env.SEED_STAFF_PASSWORD);
   const ownerPw = process.env.SEED_OWNER_PASSWORD || generatePassword();
   const staffPw = process.env.SEED_STAFF_PASSWORD || generatePassword();
   const { org, branch, ctx } = await db.transaction(async (tx) => {
@@ -33,9 +34,15 @@ async function main() {
     await seedDemoData({ organizationId: org.id, branchId: branch.id, userId: ctx.userId, permissions: new Set(ALL_PERMISSIONS) });
     console.log("Demo data seeded.");
   }
-  console.log("\n=== Initial credentials (shown once — store them securely) ===");
-  console.log(`Owner : ${ownerUser} / ${ownerPw}`);
-  console.log(`Staff : ${staffUser} / ${staffPw}   (role: Sales)`);
+  console.log("\n=== Initial credentials ===");
+  if (fromEnv) {
+    // Never echo passwords supplied via environment (they would end up in build logs).
+    console.log(`Owner : ${ownerUser} / (password from SEED_OWNER_PASSWORD)`);
+    console.log(`Staff : ${staffUser} / (password from SEED_STAFF_PASSWORD)   (role: Sales)`);
+  } else {
+    console.log(`Owner : ${ownerUser} / ${ownerPw}   (shown once — store securely)`);
+    console.log(`Staff : ${staffUser} / ${staffPw}   (role: Sales)`);
+  }
   console.log("===============================================================\n");
   await sqlClient.end();
 }
