@@ -151,12 +151,41 @@ export async function resetDemo(ctx: Ctx) {
   const settings = await db.query.settings.findFirst({ where: eq(schema.settings.organizationId, ctx.organizationId) });
   if (!(settings?.data as { demo?: { enabled?: boolean } })?.demo?.enabled) throw new AppError("This organization is not a demo organization.");
   await db.transaction(async (tx) => {
-    await tx.execute(sql`truncate sale_return_lines, sale_returns, sale_allocations, sale_lines, sales, purchase_return_lines, purchase_returns, purchase_lines, purchases,
-      payment_allocations, payments, transfers, equity_transactions, expenses, stock_adjustment_lines, stock_adjustments, stock_exceptions, stock_movements, batches,
-      journal_lines, journal_entries, opening_balances, customer_prices, document_revisions, import_errors, import_jobs, notifications`);
-    await tx.execute(sql`delete from variant_units where variant_id in (select id from product_variants where is_demo)`);
-    await tx.execute(sql`delete from product_variants where is_demo`);
-    await tx.execute(sql`delete from products where is_demo`);
+    // Delete strictly within this organization (never TRUNCATE: other organizations/databases must be untouched).
+    const org = ctx.organizationId;
+    const steps = [
+      sql`delete from sale_return_lines where return_id in (select id from sale_returns where organization_id=${org})`,
+      sql`delete from sale_returns where organization_id=${org}`,
+      sql`delete from purchase_return_lines where return_id in (select id from purchase_returns where organization_id=${org})`,
+      sql`delete from purchase_returns where organization_id=${org}`,
+      sql`delete from stock_exceptions where organization_id=${org}`,
+      sql`delete from sale_allocations where sale_line_id in (select sl.id from sale_lines sl join sales s on s.id=sl.sale_id where s.organization_id=${org})`,
+      sql`delete from sale_lines where sale_id in (select id from sales where organization_id=${org})`,
+      sql`delete from payment_allocations where payment_id in (select id from payments where organization_id=${org})`,
+      sql`delete from payments where organization_id=${org}`,
+      sql`delete from sales where organization_id=${org}`,
+      sql`delete from stock_adjustment_lines where adjustment_id in (select id from stock_adjustments where organization_id=${org})`,
+      sql`delete from stock_adjustments where organization_id=${org}`,
+      sql`delete from stock_movements where organization_id=${org}`,
+      sql`delete from expenses where organization_id=${org}`,
+      sql`delete from purchase_lines where purchase_id in (select id from purchases where organization_id=${org})`,
+      sql`delete from batches where organization_id=${org}`,
+      sql`delete from purchases where organization_id=${org}`,
+      sql`delete from transfers where organization_id=${org}`,
+      sql`delete from equity_transactions where organization_id=${org}`,
+      sql`delete from journal_lines where organization_id=${org}`,
+      sql`delete from journal_entries where organization_id=${org}`,
+      sql`delete from opening_balances where organization_id=${org}`,
+      sql`delete from customer_prices where organization_id=${org}`,
+      sql`delete from document_revisions where organization_id=${org}`,
+      sql`delete from import_errors where job_id in (select id from import_jobs where organization_id=${org})`,
+      sql`delete from import_jobs where organization_id=${org}`,
+      sql`delete from notifications where organization_id=${org}`,
+    ];
+    for (const st of steps) await tx.execute(st);
+    await tx.execute(sql`delete from variant_units where variant_id in (select id from product_variants where is_demo and organization_id=${org})`);
+    await tx.execute(sql`delete from product_variants where is_demo and organization_id=${org}`);
+    await tx.execute(sql`delete from products where is_demo and organization_id=${org}`);
     await tx.execute(sql`delete from customers where organization_id=${ctx.organizationId} and not is_walk_in`);
     await tx.execute(sql`delete from suppliers where organization_id=${ctx.organizationId}`);
     await tx.execute(sql`delete from money_accounts where organization_id=${ctx.organizationId} and not is_default_cash`);

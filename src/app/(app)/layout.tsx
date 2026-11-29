@@ -4,9 +4,13 @@ import { Shell } from "@/components/layout/shell";
 import { alertCount } from "@/server/queries/alerts";
 import { getSettings } from "@/server/core/settings";
 import { db } from "@/db";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await requireUser();
+  const path = (await headers()).get("x-pathname") ?? "";
+  if (s.mustChangePassword && path !== "/account") redirect("/account");
   const nav = NAV.map((sec) => ({ ...sec, items: sec.items.filter((i) => s.permissions.has(i.perm)) })).filter((sec) => sec.items.length);
   const [alerts, settings] = await Promise.all([s.permissions.has("inventory.view") ? alertCount(s.organizationId) : Promise.resolve(0), getSettings(db, s.organizationId)]);
   const quick = [
