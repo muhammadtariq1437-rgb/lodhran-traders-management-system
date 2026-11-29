@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+coverage
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+next-env.d.ts
+playwright-report
+test-results
+.vercel
+/tmp
+references/DAshboard.jpeg
+references/Invoice.jpeg
