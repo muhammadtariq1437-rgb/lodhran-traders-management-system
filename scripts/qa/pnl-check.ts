@@ -1,8 +1,8 @@
 import "dotenv/config";
-import { db } from "/home/claude/lodhran-traders/src/db";
-import { profitAndLoss } from "/home/claude/lodhran-traders/src/server/reports/pnl";
-import { ALL_PERMISSIONS } from "/home/claude/lodhran-traders/src/lib/permissions";
-import { resolvePeriod } from "/home/claude/lodhran-traders/src/lib/dates";
+import { db } from "../../src/db";
+import { profitAndLoss } from "../../src/server/reports/pnl";
+import { ALL_PERMISSIONS } from "../../src/lib/permissions";
+import { resolvePeriod } from "../../src/lib/dates";
 (async () => {
   const org = await db.query.organizations.findFirst(); const br = await db.query.branches.findFirst();
   const ctx = { organizationId: org!.id, branchId: br!.id, userId: null, permissions: new Set(ALL_PERMISSIONS) } as never;
