@@ -118,10 +118,24 @@ export async function seedDemoData(ctx: Ctx) {
     lines: [{ variantId: aLarge, unitId: bottle, quantity: 6, rate: 1850, allocations: [{ batchId: AL1.id, quantity: 6 }] }],
   }, opt);
 
+  // Regular trade through the month — a typical small shop sells most days.
+  await postSale(ctx, { customerId: farmA.id, date: d(-26), saleType: "credit", lines: [{ variantId: aSmall, unitId: bottle, quantity: 25, rate: 1000, allocations: [{ batchId: A2.id, quantity: 25 }] }] }, opt);
+  await postSale(ctx, { customerId: walkIn.id, date: d(-22), saleType: "cash", receivedFrom: "Walk-in customer", lines: [{ variantId: bPack, unitId: packet, quantity: 30, rate: 450, allocations: [{ batchId: B1.id, quantity: 30 }] }], payment: { amount: 13500, moneyAccountId: cash.id, method: "cash" } }, opt);
+  await postSale(ctx, { customerId: farmB.id, date: d(-18), saleType: "partial", lines: [
+    { variantId: aLarge, unitId: bottle, quantity: 12, rate: 1850, allocations: [{ batchId: AL1.id, quantity: 12 }] },
+    { variantId: bPack, unitId: packet, quantity: 40, rate: 450, allocations: [{ batchId: B1.id, quantity: 40 }] },
+  ], payment: { amount: 25000, moneyAccountId: cash.id, method: "cash" } }, opt);
+  await postSale(ctx, { customerId: walkIn.id, date: d(-14), saleType: "cash", receivedFrom: "Walk-in customer", lines: [{ variantId: aSmall, unitId: bottle, quantity: 10, rate: 1000, allocations: [{ batchId: A1.id, quantity: 10 }] }], payment: { amount: 10000, moneyAccountId: cash.id, method: "cash" } }, opt);
+  await postSale(ctx, { customerId: farmA.id, date: d(-9), saleType: "credit", lines: [{ variantId: aSmall, unitId: bottle, quantity: 10, rate: 1000, allocations: [{ batchId: A2.id, quantity: 10 }] }, { variantId: cBottle, unitId: bottle, quantity: 10, rate: 780, allocations: [{ batchId: C1.id, quantity: 10 }] }] }, opt);
+  await postSale(ctx, { customerId: walkIn.id, date: d(-6), saleType: "cash", receivedFrom: "Walk-in customer", lines: [{ variantId: bPack, unitId: packet, quantity: 25, rate: 450, allocations: [{ batchId: B1.id, quantity: 25 }] }], payment: { amount: 11250, moneyAccountId: wallet.id, method: "jazzcash", reference: "DEMO-JC-12" } }, opt);
+
   // Receipts & supplier payments
   await postPayment(ctx, { kind: "receipt", partyId: farmA.id, date: d(-25), amount: 25000, method: "cash", moneyAccountId: cash.id, narration: "Against opening balance" }, opt);
   await postPayment(ctx, { kind: "receipt", partyId: farmA.id, date: d(-10), amount: 30000, method: "bank_transfer", moneyAccountId: bank.id, reference: "DEMO-IBFT-9", allocations: [{ documentId: s1.id, amount: 30000 }] }, opt);
   await postPayment(ctx, { kind: "supplier_payment", partyId: supplier.id, date: d(-15), amount: 60000, method: "bank_transfer", moneyAccountId: bank.id, reference: "DEMO-PAY-3", allocations: [{ documentId: p1.id, amount: 60000 }] }, opt);
+
+  await postPayment(ctx, { kind: "supplier_payment", partyId: supplier.id, date: d(-4), amount: 60000, method: "cash", moneyAccountId: cash.id, narration: "Part payment of balance" }, opt);
+  await postPayment(ctx, { kind: "receipt", partyId: farmB.id, date: d(-2), amount: 40000, method: "bank_transfer", moneyAccountId: bank.id, reference: "DEMO-IBFT-14" }, opt);
 
   // Returns
   const s1Lines = await db.select().from(schema.saleAllocations).where(sql`${schema.saleAllocations.saleLineId} in (select id from sale_lines where sale_id = ${s1.id})`);
@@ -133,7 +147,7 @@ export async function seedDemoData(ctx: Ctx) {
 
   // Expenses
   const cat = async (name: string) => (await db.query.expenseCategories.findFirst({ where: and(eq(schema.expenseCategories.organizationId, orgId), eq(schema.expenseCategories.name, name)) }))!.id;
-  await createExpense(ctx, { date: d(-28), categoryId: await cat("Rent"), description: "Demo shop rent", amount: 25000, moneyAccountId: bank.id, method: "bank_transfer", payee: "Demo landlord" }, opt);
+  await createExpense(ctx, { date: d(-28), categoryId: await cat("Rent"), description: "Demo shop rent", amount: 12000, moneyAccountId: bank.id, method: "bank_transfer", payee: "Demo landlord" }, opt);
   await createExpense(ctx, { date: d(-12), categoryId: await cat("Software"), description: "Demo software subscription", amount: 3000, moneyAccountId: cash.id, method: "cash" }, opt);
   await createExpense(ctx, { date: d(-2), categoryId: await cat("Utilities"), description: "Demo electricity bill", amount: 4200, moneyAccountId: cash.id, method: "cash" }, opt);
   await createExpense(ctx, { date: t, categoryId: await cat("Transport"), description: "Demo delivery to Farm A", amount: 900, moneyAccountId: cash.id, method: "cash" }, opt);

@@ -68,7 +68,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Balances">
         <Stat label="Customers owe you" value={<Money value={d.balances.receivable} />} sub={`${d.balances.debtors} customers · advances held ${formatMoney(d.balances.cust_adv)}`} href="/reports/receivables" />
         <Stat label="You owe suppliers" value={<Money value={d.balances.payable} className="text-warning" />} sub={`${d.balances.creditors} suppliers · advances paid ${formatMoney(d.balances.supp_adv)}`} href="/reports/payables" tone="warning" />
-        <Stat label="Net receivable position" value={<Money value={d.netPosition} />} sub="Receivables minus payables (not profit)" />
+        <Stat label="Net receivable position" value={<Money value={d.netPosition} />} sub="What customers owe you minus what you owe suppliers — not profit" />
         <Stat label={`Sales · ${periodLabel}`} value={<Money value={d.period.sales} />} sub={`${d.period.sales_n} invoices · collections ${formatMoney(d.period.coll)}`} href={`/sales?period=${p.key}`} />
         <Stat label="Stock sale value" value={<Money value={d.stock.saleValue} />} sub={canCost && "cost" in d.stock ? `At cost ${formatMoney(d.stock.cost)} · ${d.stock.sellableBatches} sellable batches` : `${d.stock.sellableBatches} sellable batches`} href="/inventory" />
       </section>
@@ -80,8 +80,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Stat label={`Expenses · ${periodLabel}`} value={<Money value={d.period.expenses} />} href={`/expenses?period=${p.key}`} />
           {canProfit && d.monthProfit ? (
             <>
-              <Stat label="Gross profit · this month" value={<Money value={d.monthProfit.gross} />} sub={`Net sales ${formatMoney(d.monthProfit.sales)}`} icon={<TrendingUp className="size-4" />} tone="success" href="/profit-loss" />
-              <Stat label="Net profit · this month" value={<Money value={d.monthProfit.net} colored />} sub="After expenses and stock losses" href="/profit-loss" />
+              <Stat label="Gross profit · this month" value={<Money value={d.monthProfit.gross} />} sub={`Net sales ${formatMoney(d.monthProfit.sales)} − cost of medicines sold ${formatMoney(D(d.monthProfit.sales).minus(d.monthProfit.gross))}`} icon={<TrendingUp className="size-4" />} tone="success" href="/profit-loss" />
+              <Stat label="Net profit · this month" value={<Money value={d.monthProfit.net} colored />} sub={`Gross profit ${formatMoney(d.monthProfit.gross)} − expenses & stock losses ${formatMoney(D(d.monthProfit.gross).minus(d.monthProfit.net))}`} href="/profit-loss" />
             </>
           ) : (
             <div className="sm:col-span-2 flex items-center rounded-xl border border-dashed border-line p-4 text-sm text-muted">Profit figures are restricted to the owner and authorized staff.</div>
