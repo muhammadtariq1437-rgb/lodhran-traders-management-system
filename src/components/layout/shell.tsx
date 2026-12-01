@@ -118,9 +118,9 @@ export function Shell({ nav, user, alerts, quickActions, demo, children }: {
           <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
           <img src="/brand/icon-mark.svg" alt="" className="size-7 rounded-md lg:hidden" />
           <form action="/search" className="relative max-w-md flex-1" role="search">
-            <label htmlFor="global-search" className="sr-only">Search customers, suppliers, medicines, invoices</label>
+            <label htmlFor="global-search" className="sr-only">Search customers, suppliers, medicines, bills</label>
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input id="global-search" name="q" placeholder="Search parties, medicines, invoices…  ( / )" className="input h-9 bg-slate-50 pl-8" autoComplete="off" />
+            <input id="global-search" name="q" placeholder="Search customers, medicines, bills…  ( / )" className="input h-9 bg-slate-50 pl-8" autoComplete="off" />
           </form>
           <div className="ml-auto flex items-center gap-1" ref={menuRef}>
             <div className="relative">

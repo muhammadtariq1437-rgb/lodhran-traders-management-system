@@ -25,9 +25,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     ["Customers", customers.map((r) => ({ href: `/customers/${r.id}`, title: r.name, sub: [r.code, r.phone].filter(Boolean).join(" · ") }))],
     ["Suppliers", suppliers.map((r) => ({ href: `/suppliers/${r.id}`, title: r.name, sub: [r.code, r.phone].filter(Boolean).join(" · ") }))],
     ["Medicines", products.map((r) => ({ href: `/products/${r.id}`, title: r.name, sub: r.code }))],
-    ["Sales invoices", sales.map((r) => ({ href: `/sales/${r.id}`, title: r.number, sub: `${formatDate(r.date)} · ${r.party}`, amount: r.total }))],
+    ["Bills", sales.map((r) => ({ href: `/sales/${r.id}`, title: r.number, sub: `${formatDate(r.date)} · ${r.party}`, amount: r.total }))],
     ["Purchases", purchases.map((r) => ({ href: `/purchases/${r.id}`, title: r.number, sub: `${formatDate(r.date)} · ${r.party}`, amount: showCost ? r.total : undefined }))],
-    ["Receipts & payments", payments.map((r) => ({ href: `/payments/${r.id}`, title: r.number, sub: `${formatDate(r.date)} ${r.party}`, amount: r.total }))],
+    ["Money received & paid", payments.map((r) => ({ href: `/payments/${r.id}`, title: r.number, sub: `${formatDate(r.date)} ${r.party}`, amount: r.total }))],
   ];
   const any = groups.some(([, g]) => g.length);
   return (

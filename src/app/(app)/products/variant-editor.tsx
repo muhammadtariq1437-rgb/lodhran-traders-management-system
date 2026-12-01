@@ -23,10 +23,10 @@ export function VariantEditor({ productId, units, initial, label }: { productId:
   return (
     <>
       <Button type="button" size="sm" variant={initial ? "secondary" : "primary"} onClick={() => setOpen(true)}>{!initial && <Plus className="size-4" />}{label}</Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={initial ? `Edit variant ${initial.name}` : "Add variant"} wide>
+      <Dialog open={open} onClose={() => setOpen(false)} title={initial ? `Edit variant ${initial.name}` : "Add packing"} wide>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Variant name" required hint="e.g. 1 L bottle, 500 g packet"><Input value={v.name} onChange={(e) => set({ name: e.target.value })} /></Field>
-          <Field label="SKU" hint="Leave blank to auto-generate"><Input value={v.sku ?? ""} onChange={(e) => set({ sku: e.target.value })} /></Field>
+          <Field label="Code" hint="Leave blank to auto-generate"><Input value={v.sku ?? ""} onChange={(e) => set({ sku: e.target.value })} /></Field>
           <Field label="Barcode (optional)"><Input value={v.barcode ?? ""} onChange={(e) => set({ barcode: e.target.value })} /></Field>
           <Field label="Packaging size"><Input value={v.packagingSize ?? ""} onChange={(e) => set({ packagingSize: e.target.value })} placeholder="e.g. 1 L" /></Field>
           <Field label="Base (stock) unit" required hint="Stock and costs are tracked in this unit."><Select value={v.baseUnitId} onChange={(e) => set({ baseUnitId: e.target.value })}>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></Field>
@@ -34,7 +34,7 @@ export function VariantEditor({ productId, units, initial, label }: { productId:
           <Field label={`Default purchase rate per ${baseName}`}><Input type="number" min="0" step="0.01" value={v.defaultPurchaseRate ?? ""} onChange={(e) => set({ defaultPurchaseRate: e.target.value })} /></Field>
           <Field label={`Default sale rate per ${baseName}`} hint="Required before the medicine can be sold at a standard price."><Input type="number" min="0" step="0.01" value={v.defaultSaleRate ?? ""} onChange={(e) => set({ defaultSaleRate: e.target.value })} /></Field>
           <Field label={`Minimum sale rate per ${baseName}`}><Input type="number" min="0" step="0.01" value={v.minimumSaleRate ?? ""} onChange={(e) => set({ minimumSaleRate: e.target.value })} /></Field>
-          <Field label={`Reorder level (${baseName})`}><Input type="number" min="0" step="1" value={v.reorderLevel ?? ""} onChange={(e) => set({ reorderLevel: e.target.value })} /></Field>
+          <Field label={`Low stock alert at (${baseName})`}><Input type="number" min="0" step="1" value={v.reorderLevel ?? ""} onChange={(e) => set({ reorderLevel: e.target.value })} /></Field>
         </div>
         <div className="mt-4 rounded-lg border border-line">
           <div className="flex items-center justify-between border-b border-line bg-slate-50 px-3 py-2">

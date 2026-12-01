@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { say, sayAction } from "@/lib/words";
 import { db } from "@/db";
 import { requireUser } from "@/server/auth";
 import { resolvePeriod, formatDateTime } from "@/lib/dates";
@@ -6,7 +7,7 @@ import { paging, likePattern } from "@/lib/paging";
 import { Badge, EmptyState, PageHeader, Pagination, Table } from "@/components/ui";
 import { FilterBar } from "@/components/client/filter-bar";
 
-export const metadata = { title: "Audit log" };
+export const metadata = { title: "Activity log" };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const s = await requireUser("audit.view");
   const sp = await searchParams;
@@ -23,14 +24,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const tone = (a: string) => (/void|reset|override|failed|role|password/.test(a) ? "warning" : /posted|created|login$/.test(a) ? "success" : "neutral") as "warning" | "success" | "neutral";
   return (
     <div>
-      <PageHeader title="Audit log" crumbs={[{ label: "Administration" }, { label: "Audit log" }]} description="Append-only: the database rejects edits or deletions of audit records." />
+      <PageHeader title="Activity log" crumbs={[{ label: "Administration" }, { label: "Activity log" }]} description="Every change made in the app, by whom and when. It cannot be edited." />
       <div className="card overflow-hidden">
-        <FilterBar period placeholder="Action, entity, reference, reason, user…" selects={[{ name: "entity", label: "Entity", options: entities.map((e) => ({ value: e.entity, label: e.entity })) }]} />
+        <FilterBar period placeholder="Search activity, number, reason, user…" selects={[{ name: "entity", label: "Record", options: entities.map((e) => ({ value: e.entity, label: say(e.entity) })) }]} />
         {rows.length === 0 ? <EmptyState title="No audit events in this period" /> : (
-          <Table><thead><tr><th className="th">When</th><th className="th">User</th><th className="th">Action</th><th className="th">Entity</th><th className="th">Reference</th><th className="th">Reason</th><th className="th">Details</th></tr></thead>
+          <Table><thead><tr><th className="th">When</th><th className="th">User</th><th className="th">Action</th><th className="th">Record</th><th className="th">Reference</th><th className="th">Reason</th><th className="th">Details</th></tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.id} className="align-top"><td className="td whitespace-nowrap text-xs">{formatDateTime(r.created_at)}</td><td className="td">{r.user ?? "—"}</td><td className="td"><Badge tone={tone(r.action)}>{r.action.replace(/_/g, " ")}</Badge></td>
-                <td className="td text-xs">{r.entity}</td><td className="td text-xs">{r.reference}</td><td className="td max-w-xs text-xs">{r.reason}</td>
+              <tr key={r.id} className="align-top"><td className="td whitespace-nowrap text-xs">{formatDateTime(r.created_at)}</td><td className="td">{r.user ?? "—"}</td><td className="td"><Badge tone={tone(r.action)}>{sayAction(r.action)}</Badge></td>
+                <td className="td text-xs">{say(r.entity)}</td><td className="td text-xs">{r.reference}</td><td className="td max-w-xs text-xs">{r.reason}</td>
                 <td className="td text-xs">{(r.old_values || r.new_values) ? <details><summary className="cursor-pointer text-primary">view</summary><pre className="mt-1 max-h-64 max-w-md overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px]">{r.old_values ? `OLD ${JSON.stringify(r.old_values, null, 1)}\n` : ""}{r.new_values ? `NEW ${JSON.stringify(r.new_values, null, 1)}` : ""}</pre></details> : null}{r.ip && <span className="block text-muted">{r.ip}</span>}</td></tr>))}</tbody></Table>
         )}
         <Pagination page={page} pageSize={limit} total={tot.n} baseParams={sp} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { say } from "@/lib/words";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { requireUser } from "@/server/auth";
@@ -8,7 +9,7 @@ import { Badge, EmptyState, Money, PageHeader, Pagination, Table } from "@/compo
 import { FilterBar } from "@/components/client/filter-bar";
 import { D } from "@/lib/money";
 
-export const metadata = { title: "Stock movements" };
+export const metadata = { title: "Stock in / out" };
 const TYPES = ["opening", "purchase", "purchase_return", "sale", "sale_return", "adjustment_in", "adjustment_out", "damage", "expiry", "quarantine", "release", "disposal", "reversal", "reconciliation"];
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const s = await requireUser("inventory.view");
@@ -25,13 +26,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [tot] = await db.execute<{ n: number; inq: string; outq: string }>(sql`select count(*)::int n, coalesce(sum(case when m.quantity>0 then m.quantity end),0) inq, coalesce(sum(case when m.quantity<0 then m.quantity end),0) outq ${from} where ${where}`);
   return (
     <div>
-      <PageHeader title="Stock movements" crumbs={[{ label: "Inventory" }, { label: "Movements" }]} description="Complete, traceable ledger of every quantity change." />
+      <PageHeader title="Stock in / out" crumbs={[{ label: "Stock" }, { label: "Movements" }]} description="Every time stock went in or out." />
       <div className="card overflow-hidden">
-        <FilterBar period placeholder="Medicine or batch…" exportHref="/api/export/movements" selects={[{ name: "type", label: "Type", options: TYPES.map((t) => ({ value: t, label: t.replace("_", " ") })) }]} />
+        <FilterBar period placeholder="Medicine or batch…" exportHref="/api/export/movements" selects={[{ name: "type", label: "Type", options: TYPES.map((t) => ({ value: t, label: say(t) })) }]} />
         <div className="border-b border-line bg-slate-50/60 px-4 py-2 text-sm">{tot.n} movements · in +{Number(tot.inq)} · out {Number(tot.outq)}</div>
         {rows.length === 0 ? <EmptyState title="No movements in this period" /> : (
           <Table><thead><tr><th className="th">Date</th><th className="th">Type</th><th className="th">Medicine</th><th className="th">Batch</th><th className="th text-right">Qty</th>{canCost && <th className="th text-right">Value</th>}<th className="th">Reason</th><th className="th">By</th></tr></thead>
-            <tbody>{rows.map((r) => <tr key={r.id}><td className="td num">{formatDate(r.date)}</td><td className="td"><Badge tone={D(r.quantity).gt(0) ? "success" : D(r.quantity).lt(0) ? "danger" : "neutral"}>{r.type.replace("_", " ")}</Badge></td><td className="td">{r.product}</td><td className="td">{r.batch_id ? <Link className="link" href={`/inventory/batches/${r.batch_id}`}>{r.batch_no}</Link> : "—"}</td><td className="td num text-right">{Number(r.quantity)}</td>{canCost && <td className="td text-right">{r.value ? <Money value={r.value} /> : r.cost_provisional ? <Badge tone="warning">provisional</Badge> : "—"}</td>}<td className="td max-w-xs truncate">{r.reason}</td><td className="td">{r.user ?? "—"}</td></tr>)}</tbody></Table>
+            <tbody>{rows.map((r) => <tr key={r.id}><td className="td num">{formatDate(r.date)}</td><td className="td"><Badge tone={D(r.quantity).gt(0) ? "success" : D(r.quantity).lt(0) ? "danger" : "neutral"}>{say(r.type)}</Badge></td><td className="td">{r.product}</td><td className="td">{r.batch_id ? <Link className="link" href={`/inventory/batches/${r.batch_id}`}>{r.batch_no}</Link> : "—"}</td><td className="td num text-right">{Number(r.quantity)}</td>{canCost && <td className="td text-right">{r.value ? <Money value={r.value} /> : r.cost_provisional ? <Badge tone="warning">cost not known</Badge> : "—"}</td>}<td className="td max-w-xs truncate">{r.reason}</td><td className="td">{r.user ?? "—"}</td></tr>)}</tbody></Table>
         )}
         <Pagination page={page} pageSize={limit} total={tot.n} baseParams={sp} />
       </div>

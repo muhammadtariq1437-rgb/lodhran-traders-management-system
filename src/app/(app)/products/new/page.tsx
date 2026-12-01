@@ -5,5 +5,5 @@ import { createProductAction } from "../actions";
 export const metadata = { title: "New medicine" };
 export default async function Page() {
   await requireUser("products.manage");
-  return <div className="max-w-3xl"><PageHeader title="New medicine" crumbs={[{ href: "/products", label: "Medicines" }, { label: "New" }]} description="After creating, add variants with packaging, units, conversions and prices." /><div className="card p-5"><ProductForm action={createProductAction} isNew /></div></div>;
+  return <div className="max-w-3xl"><PageHeader title="New medicine" crumbs={[{ href: "/products", label: "Medicines" }, { label: "New" }]} description="After saving, add packings (bottle, packet…) with their rates." /><div className="card p-5"><ProductForm action={createProductAction} isNew /></div></div>;
 }

@@ -42,20 +42,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     ${from} where ${where}`);
   return (
     <div className="space-y-4">
-      <PageHeader title="Stock & batches" crumbs={[{ label: "Inventory" }, { label: "Stock" }]} description="Every quantity is traceable to stock movements. Sales always use manually selected batches."
-        actions={s.permissions.has("inventory.adjust") && <ButtonLink href="/inventory/adjustments/new" variant="secondary"><SlidersHorizontal className="size-4" />Adjust stock</ButtonLink>} />
+      <PageHeader title="Stock & batches" crumbs={[{ label: "Stock" }, { label: "Stock" }]} description="Every batch with its quantity and expiry."
+        actions={s.permissions.has("inventory.adjust") && <ButtonLink href="/inventory/adjustments/new" variant="secondary"><SlidersHorizontal className="size-4" />Correct stock</ButtonLink>} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat label="Batches (filtered)" value={tot.n} sub={`${Number(tot.qty)} base units`} />
-        <Stat label="Potential sale value" value={<Money value={tot.sale} />} sub="Sellable, unexpired stock" />
-        {canCost && <><Stat label="Stock at cost" value={<Money value={tot.cost} />} sub={tot.provisional ? `${tot.provisional} batch(es) with unknown cost` : "Actual batch costs"} />
-          <Stat label="Expired at cost" value={<Money value={tot.expired_cost} />} tone="danger" /><Stat label="Quarantined at cost" value={<Money value={tot.quarantined_cost} />} tone="warning" /></>}
+        <Stat label="Value at sale rate" value={<Money value={tot.sale} />} sub="Stock you can sell (not expired)" />
+        {canCost && <><Stat label="Stock at buying cost" value={<Money value={tot.cost} />} sub={tot.provisional ? `${tot.provisional} batch(es) with unknown cost` : "Actual batch costs"} />
+          <Stat label="Expired (at cost)" value={<Money value={tot.expired_cost} />} tone="danger" /><Stat label="On hold (at cost)" value={<Money value={tot.quarantined_cost} />} tone="warning" /></>}
       </div>
       <div className="card overflow-hidden">
-        <FilterBar placeholder="Batch, medicine, SKU…" exportHref="/api/export/stock" pdfHref="/api/pdf/report/stock"
-          selects={[{ name: "state", label: "Show", options: [{ value: "in_stock", label: "In stock (default)" }, { value: "sellable", label: "Sellable" }, { value: "expiring", label: "Expiring ≤ 90 days" }, { value: "expired", label: "Expired" }, { value: "quarantined", label: "Quarantined" }, { value: "negative", label: "Negative (exceptions)" }, { value: "all", label: "All incl. empty" }] }]} />
+        <FilterBar placeholder="Batch or medicine…" exportHref="/api/export/stock" pdfHref="/api/pdf/report/stock"
+          selects={[{ name: "state", label: "Show", options: [{ value: "in_stock", label: "In stock (default)" }, { value: "sellable", label: "Can sell" }, { value: "expiring", label: "Expiring ≤ 90 days" }, { value: "expired", label: "Expired" }, { value: "quarantined", label: "On hold" }, { value: "negative", label: "Below zero" }, { value: "all", label: "All (including empty)" }] }]} />
         {rows.length === 0 ? <EmptyState icon={<Boxes className="size-5" />} title="No batches match" description="Stock enters through purchases or opening stock on a medicine's page." /> : (
           <Table>
-            <thead><tr><th className="th">Batch</th><th className="th">Medicine</th><th className="th">Supplier</th><th className="th">Expiry</th><th className="th text-right">Available</th>{canCost && <th className="th text-right">Unit cost</th>}<th className="th text-right">Sale rate</th>{canCost && <th className="th text-right">Value at cost</th>}<th className="th">Status</th></tr></thead>
+            <thead><tr><th className="th">Batch</th><th className="th">Medicine</th><th className="th">Supplier</th><th className="th">Expiry</th><th className="th text-right">Available</th>{canCost && <th className="th text-right">Buying cost per unit</th>}<th className="th text-right">Sale rate</th>{canCost && <th className="th text-right">Value at buying cost</th>}<th className="th">Status</th></tr></thead>
             <tbody>{rows.map((r) => {
               const expired = r.expiry_date && r.expiry_date < today;
               const days = r.expiry_date ? Math.round((Date.parse(r.expiry_date) - Date.parse(today)) / 864e5) : null;
@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <td className="td">{r.supplier ?? "—"}</td>
                   <td className="td num whitespace-nowrap">{r.expiry_date ? formatDate(r.expiry_date) : "—"} {expired ? <Badge tone="danger">expired</Badge> : days !== null && days <= 90 ? <Badge tone="warning">{days}d</Badge> : null}</td>
                   <td className="td text-right font-semibold"><Qty value={r.available_qty} unit={r.unit} /></td>
-                  {canCost && <td className="td text-right">{r.unit_cost ? <Money value={r.unit_cost} /> : <Badge tone="warning">provisional</Badge>}</td>}
+                  {canCost && <td className="td text-right">{r.unit_cost ? <Money value={r.unit_cost} /> : <Badge tone="warning">cost not known</Badge>}</td>}
                   <td className="td text-right">{r.sale_rate ? <Money value={r.sale_rate} /> : "—"}</td>
                   {canCost && <td className="td text-right"><Money value={Number(r.available_qty) * Number(r.unit_cost ?? 0)} /></td>}
                   <td className="td"><StatusBadge status={expired && r.status === "active" ? "expired" : r.status} /></td>

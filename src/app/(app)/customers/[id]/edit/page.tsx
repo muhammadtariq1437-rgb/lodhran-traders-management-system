@@ -13,6 +13,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!isUuid(id)) notFound();
   const row = await db.query.customers.findFirst({ where: and(eq(schema.customers.id, id), eq(schema.customers.organizationId, s.organizationId)) });
   if (!row) notFound();
-  return (<div className="max-w-4xl"><PageHeader title={`Edit ${row.name}`} crumbs={[{ href: "/customers", label: "Customers" }, { href: `/customers/${id}`, label: row.code }, { label: "Edit" }]} description="Opening balances are posted separately and cannot be edited here." />
+  return (<div className="max-w-4xl"><PageHeader title={`Edit ${row.name}`} crumbs={[{ href: "/customers", label: "Customers" }, { href: `/customers/${id}`, label: row.code }, { label: "Edit" }]} description="The old balance is saved separately and cannot be changed here." />
     <PartyForm kind="customer" action={updateCustomerAction.bind(null, id)} isNew={false} today={todayPK()} redirectBase="/customers" values={row as never} /></div>);
 }

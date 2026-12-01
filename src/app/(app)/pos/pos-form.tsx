@@ -221,9 +221,9 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           </div>
           {summary && (
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-              <span>Previous balance: <strong className={`num ${D(summary.balance).gt(0) ? "text-ink" : D(summary.balance).lt(0) ? "text-success" : ""}`}>{formatMoney(summary.balance)}</strong> {D(summary.balance).lt(0) && <Badge tone="success">advance</Badge>}</span>
+              <span>Old balance: <strong className={`num ${D(summary.balance).gt(0) ? "text-ink" : D(summary.balance).lt(0) ? "text-success" : ""}`}>{formatMoney(summary.balance)}</strong> {D(summary.balance).lt(0) && <Badge tone="success">advance</Badge>}</span>
               {Number(summary.creditLimit) > 0 && <span>Credit limit: <strong className="num">{formatMoney(summary.creditLimit)}</strong></span>}
-              {summary.open.length > 0 && <span className="text-muted">{summary.open.length} open invoice(s)</span>}
+              {summary.open.length > 0 && <span className="text-muted">{summary.open.length} unpaid bill(s)</span>}
               {summary.walkIn && <Badge tone="info">Walk-in: cash only</Badge>}
             </div>
           )}
@@ -248,14 +248,14 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           <summary className="cursor-pointer text-sm font-semibold text-primary">More details (optional): received from, note on bill</summary>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
           <Field label="Received from" htmlFor="pos-rf"><Input id="pos-rf" value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} placeholder="Person who paid / collected" /></Field>
-          <Field label="Narration" htmlFor="pos-narr"><Input id="pos-narr" value={narration} onChange={(e) => setNarration(e.target.value)} placeholder="Optional note printed on the invoice" /></Field>
+          <Field label="Note" htmlFor="pos-narr"><Input id="pos-narr" value={narration} onChange={(e) => setNarration(e.target.value)} placeholder="Optional note printed on the bill" /></Field>
           {needsOverride && perms.stockOverride && (
-            <Field className="md:col-span-2" label="Stock override reason" required htmlFor="pos-ovr" hint="Selling beyond available stock creates a stock exception that must be reconciled. Expired batches can never be sold.">
+            <Field className="md:col-span-2" label="Why are you selling more than the stock?" required htmlFor="pos-ovr" hint="This will be listed on the Sold without stock page so you can fix it later. Expired batches can never be sold.">
               <Input id="pos-ovr" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} />
             </Field>
           )}
           {correction && (
-            <Field className="md:col-span-2" label={`Reason for correcting ${correction.number}`} required htmlFor="pos-corr" hint="The original invoice is reversed and kept as a voided revision.">
+            <Field className="md:col-span-2" label={`Reason for correcting ${correction.number}`} required htmlFor="pos-corr" hint="The old bill is kept as cancelled and the new bill replaces it.">
               <Textarea id="pos-corr" value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} />
             </Field>
           )}
@@ -270,7 +270,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           <div className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Sale type">
             {(["cash", "credit", "partial"] as const).map((t) => (
               <button key={t} type="button" role="radio" aria-checked={saleType === t} disabled={walkInSelected && t !== "cash"}
-                onClick={() => setSaleType(t)} className={`rounded-md py-1.5 text-sm font-semibold capitalize transition disabled:opacity-40 ${saleType === t ? "bg-white text-primary shadow-sm" : "text-slate-600"}`}>{t}</button>
+                onClick={() => setSaleType(t)} className={`rounded-md py-1.5 text-sm font-semibold transition disabled:opacity-40 ${saleType === t ? "bg-white text-primary shadow-sm" : "text-slate-600"}`}>{({ cash: "Cash", credit: "Credit", partial: "Part paid" } as const)[t]}</button>
             ))}
           </div>
           <div className="space-y-2.5">
@@ -295,18 +295,18 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
               <Row k="Medicines total" v={formatMoney(calc.grossTotal)} />
               {calc.lineDiscountTotal.gt(0) && <Row k="Line discounts" v={`−${formatMoney(calc.lineDiscountTotal)}`} />}
               <Row k="Subtotal" v={formatMoney(calc.subtotal)} />
-              {calc.invoiceDiscount.gt(0) && <Row k="Invoice discount" v={`−${formatMoney(calc.invoiceDiscount)}`} />}
+              {calc.invoiceDiscount.gt(0) && <Row k="Discount on whole bill" v={`−${formatMoney(calc.invoiceDiscount)}`} />}
               {calc.tax.gt(0) && <Row k={tax.label} v={formatMoney(calc.tax)} />}
               <Row k="Bill total" v={formatMoney(calc.total)} strong />
               <Row k="Paid now" v={formatMoney(calc.paid)} />
               <Row k="Left to pay on this bill" v={formatMoney(calc.invoiceBalance)} />
-              <Row k="Previous balance" v={formatMoney(calc.previousBalance)} />
+              <Row k="Old balance" v={formatMoney(calc.previousBalance)} />
               <div className="mt-2 flex items-center justify-between rounded-lg bg-navy px-3 py-2.5 text-white">
-                <dt className="text-xs font-semibold uppercase tracking-wide">Grand balance</dt><dd className="text-lg font-bold">{formatMoney(calc.grandBalance)}</dd>
+                <dt className="text-xs font-semibold uppercase tracking-wide">Total balance</dt><dd className="text-lg font-bold">{formatMoney(calc.grandBalance)}</dd>
               </div>
             </dl>
           )}
-          {creditWarn && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="size-3.5" />Grand balance exceeds this customer&apos;s credit limit.</p>}
+          {creditWarn && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="size-3.5" />Total balance is more than this customer&apos;s credit limit.</p>}
           {issues.length > 0 && <ul className="mt-3 space-y-1 text-xs text-warning">{issues.map((i) => <li key={i} className="flex gap-1.5"><AlertTriangle className="mt-0.5 size-3 shrink-0" />{i}</li>)}</ul>}
           {error && <p className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-red-900" role="alert">{error}</p>}
           <Button type="button" size="lg" className="mt-4 w-full" disabled={pending || issues.length > 0 || "error" in calc} onClick={submit}>
@@ -319,7 +319,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
       <Dialog open={!!done} onClose={reset} title="Bill saved">
         {done && (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-lg bg-success-bg p-3 text-green-900"><CheckCircle2 className="size-6" /><div><p className="font-semibold">{done.number}</p><p className="text-sm">Total {formatMoney(done.total)} · Grand balance {formatMoney(done.grand)}</p></div></div>
+            <div className="flex items-center gap-3 rounded-lg bg-success-bg p-3 text-green-900"><CheckCircle2 className="size-6" /><div><p className="font-semibold">{done.number}</p><p className="text-sm">Total {formatMoney(done.total)} · Total balance {formatMoney(done.grand)}</p></div></div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <a className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/sale/${done.id}?size=A4`} target="_blank" rel="noopener"><Printer className="size-4" />Print A4</a>
               <a className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/sale/${done.id}?size=A5`} target="_blank" rel="noopener"><FileText className="size-4" />Print small</a>

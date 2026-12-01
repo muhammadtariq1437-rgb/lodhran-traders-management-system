@@ -60,7 +60,7 @@ export async function postOpeningBalanceTx(tx: Tx, ctx: Ctx, o: { entityType: "c
   const amount = round2(o.amount);
   if (amount.isZero()) return null;
   const existing = await tx.query.openingBalances.findFirst({ where: and(eq(schema.openingBalances.entityType, o.entityType), eq(schema.openingBalances.entityId, o.entityId), eq(schema.openingBalances.status, "posted")) });
-  if (existing) throw new AppError("An opening balance is already posted for this record. Void it before entering a new one.");
+  if (existing) throw new AppError("An old balance is already saved. Cancel it before entering a new one.");
   const [ob] = await tx.insert(schema.openingBalances).values({
     organizationId: ctx.organizationId, entityType: o.entityType, entityId: o.entityId, date: o.date, amount: m(amount),
     direction: o.entityType === "customer" ? (amount.gt(0) ? "receivable" : "advance") : o.entityType === "supplier" ? (amount.gt(0) ? "payable" : "advance") : "balance",
@@ -68,15 +68,15 @@ export async function postOpeningBalanceTx(tx: Tx, ctx: Ctx, o: { entityType: "c
   }).returning();
   let lines: Parameters<typeof postJournal>[2]["lines"];
   if (o.entityType === "customer") {
-    lines = [{ key: "AR", debit: amount, partyType: "customer", partyId: o.entityId, memo: "Opening balance" }, { key: "OPENING_EQUITY", credit: amount }];
+    lines = [{ key: "AR", debit: amount, partyType: "customer", partyId: o.entityId, memo: "Old balance" }, { key: "OPENING_EQUITY", credit: amount }];
   } else if (o.entityType === "supplier") {
-    lines = [{ key: "OPENING_EQUITY", debit: amount }, { key: "AP", credit: amount, partyType: "supplier", partyId: o.entityId, memo: "Opening balance" }];
+    lines = [{ key: "OPENING_EQUITY", debit: amount }, { key: "AP", credit: amount, partyType: "supplier", partyId: o.entityId, memo: "Old balance" }];
   } else {
     const acc = await tx.query.moneyAccounts.findFirst({ where: eq(schema.moneyAccounts.id, o.entityId) });
     if (!acc) throw new NotFoundError();
-    lines = [{ accountId: acc.ledgerAccountId, debit: amount, moneyAccountId: acc.id, memo: "Opening balance" }, { key: "OPENING_EQUITY", credit: amount }];
+    lines = [{ accountId: acc.ledgerAccountId, debit: amount, moneyAccountId: acc.id, memo: "Old balance" }, { key: "OPENING_EQUITY", credit: amount }];
   }
-  const je = await postJournal(tx, ctx, { date: o.date, sourceType: "opening_balance", sourceId: ob.id, memo: `Opening balance (${o.entityType})`, lines });
+  const je = await postJournal(tx, ctx, { date: o.date, sourceType: "opening_balance", sourceId: ob.id, memo: `Old balance (${o.entityType})`, lines });
   await tx.update(schema.openingBalances).set({ journalEntryId: je }).where(eq(schema.openingBalances.id, ob.id));
   await audit(tx, ctx, { action: "opening_balance_posted", entity: o.entityType, entityId: o.entityId, newValues: { amount: m(amount), date: o.date } });
   return ob.id;

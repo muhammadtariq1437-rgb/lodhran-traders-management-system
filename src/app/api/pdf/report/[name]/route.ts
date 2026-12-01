@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { say } from "@/lib/words";
 import { db } from "@/db";
 import { getSession } from "@/server/auth";
 import { getSettings } from "@/server/core/settings";
@@ -25,7 +26,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ name: st
     const buf = await renderPdf({
       title, subtitle, size: "A4", orientation: wide ? "landscape" : "portrait",
       columns: result.columns.map((c) => ({ key: c.key, label: c.label, width: c.type === "money" ? 12 : c.type === "date" ? 10 : c.type === "qty" ? 9 : 16, align: c.type === "money" || c.type === "qty" || c.type === "pct" ? "right" : "left" })),
-      rows: result.rows.map((r) => Object.fromEntries(result.columns.map((c) => [c.key, fmt(r[c.key], c.type)]))),
+      rows: result.rows.map((r) => Object.fromEntries(result.columns.map((c) => [c.key, ["status", "type", "sale_type", "payment_type", "kind", "method", "settlement", "disposition", "account_type"].includes(c.key) && typeof r[c.key] === "string" ? say(String(r[c.key])) : fmt(r[c.key], c.type)]))),
       totals: result.totals ? Object.entries(result.totals).map(([k, v]) => ({ label: `Total ${result.columns.find((c) => c.key === k)?.label ?? k}`, value: formatMoney(v), strong: true })) : undefined,
       notes: [`Generated ${new Date().toLocaleString("en-GB", { timeZone: "Asia/Karachi" })} by ${s.name}.`, ...(result.notes ?? [])],
     }, settings);

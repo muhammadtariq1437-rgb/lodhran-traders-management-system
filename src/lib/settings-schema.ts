@@ -46,7 +46,7 @@ export const settingsSchema = z.object({
   inventory: z.object({
     expiryWarningDays: z.array(z.number().int().positive()).default([30, 60, 90]),
     defaultReorderLevel: z.number().min(0).default(0),
-    adjustmentReasons: z.array(z.string()).default(["Physical count correction", "Damaged in store", "Leakage / breakage", "Expired", "Supplier replacement", "Found stock", "Other"]),
+    adjustmentReasons: z.array(z.string()).default(["Counted stock is different", "Damaged in store", "Leakage / breakage", "Expired", "Supplier replacement", "Found stock", "Other"]),
     allowNegativeCash: z.boolean().default(false),
   }).prefault({}),
   aging: z.object({

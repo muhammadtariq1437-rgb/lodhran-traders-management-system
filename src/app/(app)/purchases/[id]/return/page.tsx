@@ -24,8 +24,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const accounts = (await db.select().from(schema.moneyAccounts).where(and(eq(schema.moneyAccounts.organizationId, s.organizationId), eq(schema.moneyAccounts.status, "active")))).map((a) => ({ value: a.id, label: a.name }));
   return (
     <div className="max-w-5xl">
-      <PageHeader title={`Return to supplier — ${p.number}`} crumbs={[{ href: "/purchases", label: "Purchases" }, { href: `/purchases/${id}`, label: p.number }, { label: "Return" }]} description="Expired or quarantined stock can be returned to the supplier. Credit is the billed cost; any capitalized freight not recovered is recorded as an inventory loss." />
-      {p.status !== "posted" ? <Alert tone="danger">Only posted purchases can be returned.</Alert> : (
+      <PageHeader title={`Return to supplier — ${p.number}`} crumbs={[{ href: "/purchases", label: "Purchases" }, { href: `/purchases/${id}`, label: p.number }, { label: "Return" }]} description="Expired or on hold stock can be returned to the supplier. Credit is the billed cost; any capitalized freight not recovered is recorded as an inventory loss." />
+      {p.status !== "posted" ? <Alert tone="danger">Only saved purchases can be returned.</Alert> : (
         <ReturnForm kind="purchase" docId={id} today={todayPK()} minDate={p.date} accounts={accounts} action={purchaseReturnAction as never} redirectBase="/purchases/returns"
           rows={rows.map((r) => ({ id: r.id, label: `${r.product} — ${r.variant}`, batch: `${r.batch_no}${r.status !== "active" ? ` (${r.status})` : ""}`, unit: r.unit, max: Math.max(0, Math.min(Number(D(r.base_quantity).minus(r.returned)), Number(r.available))),
             unitValue: !s.permissions.has("costs.view") ? 0 : Number(D(r.net).minus(r.inv_disc).plus(r.tax).div(D(r.base_quantity)).toFixed(4)) }))} />

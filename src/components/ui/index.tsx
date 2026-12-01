@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { say, sayAction } from "@/lib/words";
 import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { formatMoney, formatQty, type Num } from "@/lib/money";
@@ -73,7 +74,7 @@ export function Badge({ tone = "neutral", children, className, icon }: { tone?: 
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, Tone> = { posted: "success", active: "success", open: "warning", voided: "danger", corrected: "warning", inactive: "neutral", quarantined: "warning", disposed: "neutral", reconciled: "success", draft: "info", expired: "danger", returned: "neutral" };
-  return <Badge tone={map[status] ?? "neutral"}>{status.replace(/_/g, " ")}</Badge>;
+  return <Badge tone={map[status] ?? "neutral"}>{say(status)}</Badge>;
 }
 
 export function Money({ value, className, colored = false, currency = true }: { value: Num; className?: string; colored?: boolean; currency?: boolean }) {

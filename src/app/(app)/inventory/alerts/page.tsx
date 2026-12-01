@@ -6,14 +6,14 @@ import { stockAlerts } from "@/server/queries/alerts";
 import { getSettings } from "@/server/core/settings";
 import { Badge, Card, PageHeader } from "@/components/ui";
 
-export const metadata = { title: "Expiry & reorder alerts" };
+export const metadata = { title: "Expiry & low stock alerts" };
 export default async function Page() {
   const s = await requireUser("inventory.view");
   const [alerts, settings] = await Promise.all([stockAlerts(s.organizationId), getSettings(db, s.organizationId)]);
-  const groups: [string, string[]][] = [["Critical", ["negative", "expired", "exception"]], ["Expiry warnings", ["expiring"]], ["Quarantined", ["quarantined"]], ["Stock levels", ["out_of_stock", "low_stock"]]];
+  const groups: [string, string[]][] = [["Critical", ["negative", "expired", "exception"]], ["Expiry warnings", ["expiring"]], ["On hold", ["quarantined"]], ["Stock levels", ["out_of_stock", "low_stock"]]];
   return (
     <div className="space-y-4">
-      <PageHeader title="Expiry & reorder alerts" crumbs={[{ label: "Inventory" }, { label: "Alerts" }]} description={`Expiry warnings at ${settings.inventory.expiryWarningDays.join(" / ")} days (configurable in settings). Computed live from batches.`} />
+      <PageHeader title="Expiry & low stock alerts" crumbs={[{ label: "Stock" }, { label: "Alerts" }]} description={`Medicines expiring within ${settings.inventory.expiryWarningDays.join(" / ")} days — and medicines running low.`} />
       {alerts.length === 0 && <Card><p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" />No alerts. Everything is in stock and in date.</p></Card>}
       {groups.map(([title, kinds]) => {
         const items = alerts.filter((a) => kinds.includes(a.kind));

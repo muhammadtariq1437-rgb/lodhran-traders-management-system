@@ -38,7 +38,7 @@ export async function profitAndLoss(ctx: Ctx, from: string, to: string) {
   const otherIncome = credNet("OTHER_INCOME");
   const otherExpenses = debNet("CASH_ADJUSTMENT");
   const opRows = rows.filter((r) => r.type === "expense" && !r.system_key);
-  const expenseBreakdown = opRows.map((r) => ({ account: r.name.replace(/ Expense$/, ""), amount: m(D(r.debit).minus(r.credit)) })).filter((x) => !D(x.amount).isZero()).sort((a, b) => D(b.amount).cmp(D(a.amount)));
+  const expenseBreakdown = opRows.map((r) => ({ account: r.name.replace(/ Expense$| \(expense\)$/, ""), amount: m(D(r.debit).minus(r.credit)) })).filter((x) => !D(x.amount).isZero()).sort((a, b) => D(b.amount).cmp(D(a.amount)));
   const operatingExpenses = opRows.reduce((a, r) => a.plus(D(r.debit).minus(r.credit)), D(0));
   const netProfit = grossProfit.minus(operatingExpenses).minus(inventoryLosses).plus(otherIncome).minus(otherExpenses);
   const pct = (x: ReturnType<typeof D>) => (netSales.isZero() ? null : x.div(netSales).mul(100).toFixed(1));

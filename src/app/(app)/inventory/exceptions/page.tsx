@@ -7,7 +7,7 @@ import { formatDate, formatDateTime, todayPK } from "@/lib/dates";
 import { Badge, EmptyState, PageHeader, StatusBadge, Table, Alert } from "@/components/ui";
 import { Reconcile } from "./reconcile";
 
-export const metadata = { title: "Stock exceptions" };
+export const metadata = { title: "Sold without stock" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const s = await requireUser("inventory.view");
   const sp = await searchParams;
@@ -23,15 +23,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const can = s.permissions.has("inventory.reconcile");
   return (
     <div className="space-y-4">
-      <PageHeader title="Stock exceptions" crumbs={[{ label: "Inventory" }, { label: "Exceptions" }]} description="Authorized sales beyond available stock. Each stays open until reconciled; unknown costs remain provisional until then."
-        actions={<div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">{["open", "reconciled"].map((x) => <Link key={x} href={`?status=${x}`} className={`rounded-md px-3 py-1 font-semibold capitalize ${status === x ? "bg-white shadow-sm" : "text-slate-600"}`}>{x}</Link>)}</div>} />
-      {status === "open" && rows.length > 0 && <Alert tone="warning">Profit for affected invoices is flagged provisional until these are reconciled.</Alert>}
+      <PageHeader title="Sold without stock" crumbs={[{ label: "Stock" }, { label: "Sold without stock" }]} description="Bills where more was sold than the stock showed. Check and fix each one."
+        actions={<div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">{["open", "reconciled"].map((x) => <Link key={x} href={`?status=${x}`} className={`rounded-md px-3 py-1 font-semibold capitalize ${status === x ? "bg-white shadow-sm" : "text-slate-600"}`}>{x === "open" ? "To fix" : "Fixed"}</Link>)}</div>} />
+      {status === "open" && rows.length > 0 && <Alert tone="warning">Profit on these bills may change until you fix them.</Alert>}
       <div className="card overflow-hidden">
-        {rows.length === 0 ? <EmptyState icon={<ShieldAlert className="size-5" />} title={`No ${status} exceptions`} /> : (
-          <Table><thead><tr><th className="th">Raised</th><th className="th">Medicine</th><th className="th">Invoice</th><th className="th">Batch</th><th className="th text-right">Qty short</th><th className="th">Cost</th><th className="th">Reason / approved by</th><th className="th">Status</th><th className="th" /></tr></thead>
+        {rows.length === 0 ? <EmptyState icon={<ShieldAlert className="size-5" />} title={status === "open" ? "Nothing to fix" : "Nothing fixed yet"} /> : (
+          <Table><thead><tr><th className="th">Raised</th><th className="th">Medicine</th><th className="th">Bill</th><th className="th">Batch</th><th className="th text-right">Qty short</th><th className="th">Cost</th><th className="th">Reason / approved by</th><th className="th">Status</th><th className="th" /></tr></thead>
             <tbody>{rows.map((r) => <tr key={r.id}><td className="td text-xs">{formatDateTime(r.created_at)}</td><td className="td">{r.product}</td><td className="td">{r.sale_id ? <Link className="link" href={`/sales/${r.sale_id}`}>{r.sale_no}</Link> : "—"}</td>
               <td className="td">{r.batch_id ? <><Link className="link" href={`/inventory/batches/${r.batch_id}`}>{r.batch_no}</Link> <span className="text-xs text-muted">now {Number(r.batch_qty)}</span></> : <Badge tone="warning">no batch</Badge>}</td>
-              <td className="td num text-right">{Number(r.quantity)}</td><td className="td">{r.unit_cost ? "known" : <Badge tone="warning">provisional</Badge>}</td>
+              <td className="td num text-right">{Number(r.quantity)}</td><td className="td">{r.unit_cost ? "known" : <Badge tone="warning">cost not known</Badge>}</td>
               <td className="td max-w-xs text-xs">{r.reason}<br /><span className="text-muted">{r.approved ?? "—"}</span>{r.reconciliation_notes && <><br /><span className="text-success">{r.reconciliation_notes} ({r.reconciled_at ? formatDate(String(r.reconciled_at).slice(0, 10)) : ""})</span></>}</td>
               <td className="td"><StatusBadge status={r.status} /></td>
               <td className="td">{can && r.status === "open" && <Reconcile id={r.id} needsBatch={!r.batch_id} today={today} batches={batchOpts.filter((b) => b.variant_id === r.variant_id).map((b) => ({ id: b.id, label: `${b.batch_no} · avail ${Number(b.available_qty)}${b.expiry_date ? " · exp " + formatDate(b.expiry_date) : ""}` }))} />}</td></tr>)}</tbody></Table>

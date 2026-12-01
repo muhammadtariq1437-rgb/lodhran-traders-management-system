@@ -40,7 +40,7 @@ test("owner makes a walk-in cash bill: medicine, batch, save", async ({ page }) 
   await batch.selectOption({ index: 1 });
   await page.getByRole("button", { name: "Save bill" }).click();
   await expect(page.getByRole("dialog")).toContainText(/INV-\d+/);
-  await expect(page.getByRole("dialog")).toContainText("Grand balance");
+  await expect(page.getByRole("dialog")).toContainText("Total balance");
 });
 
 test("owner adds a medicine with a rate in one step and sees it ready to sell", async ({ page }) => {

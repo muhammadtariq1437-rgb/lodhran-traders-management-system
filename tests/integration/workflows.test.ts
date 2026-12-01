@@ -215,7 +215,7 @@ describe("payments, advances and cash", () => {
     const { batch } = await buy(v, 5, 50, "AD-1");
     const c = await createCustomer(owner, { name: "Adv Farm" });
     const s = await postSale(owner, { customerId: c.id, date: T, saleType: "credit", lines: [{ variantId: v, unitId: piece, quantity: 2, rate: 100, allocations: [{ batchId: batch.id, quantity: 2 }] }] });
-    await expect(postPayment(owner, { kind: "receipt", partyId: c.id, date: T, amount: 500, method: "cash", moneyAccountId: cash, allocations: [{ documentId: s.id, amount: 300 }] })).rejects.toThrow(/exceeds/);
+    await expect(postPayment(owner, { kind: "receipt", partyId: c.id, date: T, amount: 500, method: "cash", moneyAccountId: cash, allocations: [{ documentId: s.id, amount: 300 }] })).rejects.toThrow(/is more than/);
     await postPayment(owner, { kind: "receipt", partyId: c.id, date: T, amount: 500, method: "cash", moneyAccountId: cash, allocations: [{ documentId: s.id, amount: 200 }] });
     expect((await customerBalance(db, owner.organizationId, c.id)).toFixed(2)).toBe("-300.00");
     await expect(postPayment(salesRole, { kind: "supplier_payment", partyId: (await createSupplier(owner, { name: "X Sup" })).id, date: T, amount: 1, method: "cash", moneyAccountId: cash })).rejects.toThrow(/permission/);
@@ -224,7 +224,7 @@ describe("payments, advances and cash", () => {
   it("blocks overdrawing cash; transfers and capital are not revenue or expense", async () => {
     const bank = await createMoneyAccount(owner, { name: "Test Bank", type: "bank", openingBalance: 1000, openingDate: T });
     const cat = await db.query.expenseCategories.findFirst({ where: eq(schema.expenseCategories.organizationId, owner.organizationId) });
-    await expect(createExpense(owner, { date: T, categoryId: cat!.id, description: "too much", amount: 5000, moneyAccountId: bank.id, method: "cash" })).rejects.toThrow(/Insufficient/);
+    await expect(createExpense(owner, { date: T, categoryId: cat!.id, description: "too much", amount: 5000, moneyAccountId: bank.id, method: "cash" })).rejects.toThrow(/Not enough money/);
     const pnlBefore = await profitAndLoss(owner, T, T);
     await postTransfer(owner, { date: T, fromAccountId: cash, toAccountId: bank.id, amount: 2500 });
     await postEquity(owner, { type: "drawing", date: T, moneyAccountId: bank.id, amount: 100, reason: "owner" });

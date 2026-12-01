@@ -4,7 +4,7 @@ import { createProduct, postOpeningStock, saveVariant, updateProduct, type varia
 import type { z } from "zod";
 
 export async function createProductAction(fd: FormData) {
-  return runAction(["products.manage"], async (ctx) => { const p = await createProduct(ctx, formToObject(fd) as never); return { id: p.id }; }, "Medicine created. Add a variant with units and prices to make it sellable.");
+  return runAction(["products.manage"], async (ctx) => { const p = await createProduct(ctx, formToObject(fd) as never); return { id: p.id }; }, "Medicine saved. Now add its packing and rate so you can sell it.");
 }
 export async function updateProductAction(id: string, fd: FormData) {
   return runAction(["products.manage"], async (ctx) => { await updateProduct(ctx, id, formToObject(fd) as never); return { id }; }, "Medicine updated.");
@@ -13,7 +13,7 @@ export async function saveVariantAction(productId: string, variantId: string | n
   return runAction(["products.manage"], (ctx) => saveVariant(ctx, productId, variantId, input), "Variant saved.");
 }
 export async function openingStockAction(fd: FormData) {
-  return runAction(["inventory.adjust"], async (ctx) => { const b = await postOpeningStock(ctx, formToObject(fd) as never); return { id: b.id }; }, "Opening stock recorded.");
+  return runAction(["inventory.adjust"], async (ctx) => { const b = await postOpeningStock(ctx, formToObject(fd) as never); return { id: b.id }; }, "Stock already in shop recorded.");
 }
 
 export async function quickMedicineAction(input: Parameters<typeof import("@/server/master/products").quickSetupMedicine>[1]) {

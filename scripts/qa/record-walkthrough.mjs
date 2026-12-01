@@ -211,7 +211,7 @@ const qty1 = page.locator("xpath=//label[starts-with(normalize-space(.),'Quantit
 await type(qty1, "10");
 await choose(page.locator("#batch-1"), 1);
 await cap("How is the customer paying? Here he pays part now, the rest stays on his account", "", 2400);
-await point(page.getByRole("radio", { name: /Partial/i }));
+await point(page.getByRole("radio", { name: /Part paid/i }));
 await type(field("Amount paid now"), "8000");
 await smoothScroll(0, 600);
 await cap("Check the total on the right, then press Save bill", "", 2400);
@@ -245,8 +245,8 @@ await page.waitForURL(/payments\/new/); await page.waitForLoadState("networkidle
 await pickOption(page, page.getByRole("combobox").first(), "Haji", /Haji Akram/);
 await wait(800);
 await type(field("Amount (Rs)"), "5000");
-await cap("Write the amount and press Record receipt", "The customer's balance goes down by itself", 2400);
-await point(page.getByRole("button", { name: /Record receipt/ }));
+await cap("Write the amount and press Save money received", "The customer's balance goes down by itself", 2400);
+await point(page.getByRole("button", { name: /Save money received/ }));
 await page.waitForURL((u) => !u.pathname.endsWith("/new"), { timeout: 30000 }); await page.waitForLoadState("networkidle");
 await cap("Payment saved and the receipt is ready to print", "", 3000);
 

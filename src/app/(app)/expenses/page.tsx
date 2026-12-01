@@ -28,12 +28,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const cats = await db.execute<{ id: string; name: string }>(sql`select id, name from expense_categories where organization_id=${s.organizationId} order by name`);
   return (
     <div className="space-y-4">
-      <PageHeader title="Expenses" crumbs={[{ label: "Finance" }, { label: "Expenses" }]} description={`Total ${tot.n} · posted amount reduces net profit`} actions={s.permissions.has("expenses.manage") && <ButtonLink href="/expenses/new"><Wallet className="size-4" />Record expense</ButtonLink>} />
+      <PageHeader title="Expenses" crumbs={[{ label: "Finance" }, { label: "Expenses" }]} description={`${tot.n} expense(s) · expenses lower your final profit`} actions={s.permissions.has("expenses.manage") && <ButtonLink href="/expenses/new"><Wallet className="size-4" />Record expense</ButtonLink>} />
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="card overflow-hidden">
           <FilterBar period placeholder="Number, description, payee…" exportHref="/api/export/expenses" pdfHref="/api/pdf/report/expenses"
-            selects={[{ name: "category", label: "Category", options: cats.map((c) => ({ value: c.id, label: c.name })) }, { name: "status", label: "Status", options: [{ value: "posted", label: "Posted" }, { value: "voided", label: "Voided" }, { value: "corrected", label: "Corrected" }] }]} />
-          <div className="border-b border-line bg-slate-50/60 px-4 py-2 text-sm">Posted total <Money value={tot.total} className="font-semibold" /></div>
+            selects={[{ name: "category", label: "Category", options: cats.map((c) => ({ value: c.id, label: c.name })) }, { name: "status", label: "Status", options: [{ value: "posted", label: "Saved" }, { value: "voided", label: "Cancelled" }, { value: "corrected", label: "Corrected" }] }]} />
+          <div className="border-b border-line bg-slate-50/60 px-4 py-2 text-sm">Total <Money value={tot.total} className="font-semibold" /></div>
           {rows.length === 0 ? <EmptyState icon={<Wallet className="size-5" />} title="No expenses in this period" /> : (
             <Table>
               <thead><tr><th className="th">Number</th><th className="th">Date</th><th className="th">Category</th><th className="th">Description</th><th className="th">Paid from</th><th className="th text-right">Amount</th><th className="th">Status</th></tr></thead>

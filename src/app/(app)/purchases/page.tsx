@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { say, sayAction } from "@/lib/words";
 import { sql } from "drizzle-orm";
 import { ClipboardList, PackagePlus } from "lucide-react";
 import { db } from "@/db";
@@ -28,10 +29,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [tot] = await db.execute<{ n: number; total: string }>(sql`select count(*)::int n, coalesce(sum(case when pu.status='posted' then pu.total end),0) total from purchases pu join suppliers sp on sp.id=pu.supplier_id where ${where}`);
   return (
     <div>
-      <PageHeader title="Purchase invoices" crumbs={[{ label: "Purchases" }]} actions={s.permissions.has("purchases.create") && <ButtonLink href="/purchases/new"><PackagePlus className="size-4" />New purchase</ButtonLink>} />
+      <PageHeader title="Purchase bills" crumbs={[{ label: "Purchases" }]} actions={s.permissions.has("purchases.create") && <ButtonLink href="/purchases/new"><PackagePlus className="size-4" />New purchase</ButtonLink>} />
       <div className="card overflow-hidden">
-        <FilterBar period placeholder="Number, supplier, supplier invoice…" exportHref={canCost ? "/api/export/purchases" : undefined}
-          selects={[{ name: "status", label: "Status", options: [{ value: "posted", label: "Posted" }, { value: "voided", label: "Voided" }, { value: "corrected", label: "Corrected" }] }, { name: "type", label: "Payment", options: [{ value: "cash", label: "Cash" }, { value: "credit", label: "Credit" }, { value: "partial", label: "Partial" }] }]} />
+        <FilterBar period placeholder="Number, supplier, supplier's bill no.…" exportHref={canCost ? "/api/export/purchases" : undefined}
+          selects={[{ name: "status", label: "Status", options: [{ value: "posted", label: "Saved" }, { value: "voided", label: "Cancelled" }, { value: "corrected", label: "Corrected" }] }, { name: "type", label: "Payment", options: [{ value: "cash", label: "Cash" }, { value: "credit", label: "Credit" }, { value: "partial", label: "Part paid" }] }]} />
         {canCost && <div className="border-b border-line bg-slate-50/60 px-4 py-2 text-sm">{tot.n} purchases · total <Money value={tot.total} className="font-semibold" /></div>}
         {rows.length === 0 ? <EmptyState icon={<ClipboardList className="size-5" />} title="No purchases in this period" /> : (
           <Table>
@@ -40,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <tr key={r.id} className="hover:bg-slate-50">
                 <td className="td"><Link className="link" href={`/purchases/${r.id}`}>{r.number}</Link></td><td className="td num">{formatDate(r.date)}</td>
                 <td className="td"><Link className="hover:text-primary" href={`/suppliers/${r.supplier_id}`}>{r.supplier}</Link></td><td className="td">{r.supplier_invoice_no ?? "—"}</td>
-                <td className="td capitalize">{r.payment_type}</td><td className="td num text-right">{r.lines}</td>
+                <td className="td capitalize">{say(r.payment_type)}</td><td className="td num text-right">{r.lines}</td>
                 {canCost && <><td className="td text-right"><Money value={r.total} /></td><td className="td text-right"><Money value={r.paid} /></td></>}
                 <td className="td"><StatusBadge status={r.status} /></td>
               </tr>))}</tbody>

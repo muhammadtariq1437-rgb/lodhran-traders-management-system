@@ -12,9 +12,9 @@ export function Reconcile({ id, needsBatch, batches, today }: { id: string; need
   const [pending, start] = useTransition(); const [err, setErr] = useState<string | null>(null);
   const toast = useToast(); const router = useRouter();
   return (<>
-    <Button size="sm" onClick={() => setOpen(true)}>Reconcile</Button>
-    <Dialog open={open} onClose={() => setOpen(false)} title="Reconcile stock exception">
-      <p className="mb-3 text-sm text-muted">{needsBatch ? "Select the batch the goods were physically taken from. Its quantity is deducted now and COGS is posted at that batch's actual cost." : "The override was against a batch that went negative. Reconcile once that batch has been corrected by a purchase or count adjustment."}</p>
+    <Button size="sm" onClick={() => setOpen(true)}>Fix</Button>
+    <Dialog open={open} onClose={() => setOpen(false)} title="Fix sold-without-stock">
+      <p className="mb-3 text-sm text-muted">{needsBatch ? "Choose the batch the medicine really came from. Its stock goes down now." : "This batch went below zero. Fix it after you add stock (purchase) or correct the stock count."}</p>
       {needsBatch && <Field label="Batch"><Select value={batch} onChange={(e) => setBatch(e.target.value)}>{batches.length === 0 && <option value="">No batches with stock</option>}{batches.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</Select></Field>}
       <Field label="Date" className="mt-2"><Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></Field>
       <Field label="Notes" required className="mt-2"><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>

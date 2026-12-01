@@ -53,19 +53,19 @@ export async function postPayment(ctx: Ctx, input: PaymentInput, opts: { tx?: Tx
     if (!isReceipt) await assertCanWithdraw(tx, ctx.organizationId, acc.id, amount);
 
     const allocTotal = sum(data.allocations.map((a) => a.amount));
-    if (round2(allocTotal).gt(amount)) throw new AppError("Allocated amount exceeds the payment amount.");
+    if (round2(allocTotal).gt(amount)) throw new AppError("The amounts for bills are more than the payment.");
     const docType = isReceipt ? "sale" : "purchase";
     for (const a of data.allocations) {
       const doc = isReceipt
         ? await tx.query.sales.findFirst({ where: and(eq(schema.sales.id, a.documentId), eq(schema.sales.organizationId, ctx.organizationId)) })
         : await tx.query.purchases.findFirst({ where: and(eq(schema.purchases.id, a.documentId), eq(schema.purchases.organizationId, ctx.organizationId)) });
-      if (!doc) throw new AppError("Allocated invoice not found.");
+      if (!doc) throw new AppError("Bill not found.");
       const docParty = isReceipt ? (doc as { customerId: string }).customerId : (doc as { supplierId: string }).supplierId;
-      if (docParty !== party.id) throw new AppError(`Invoice ${doc.number} belongs to a different party.`);
-      if (doc.status !== "posted") throw new AppError(`Invoice ${doc.number} is ${doc.status}.`);
+      if (docParty !== party.id) throw new AppError(`Bill ${doc.number} belongs to someone else.`);
+      if (doc.status !== "posted") throw new AppError(`Bill ${doc.number} is ${doc.status === "voided" ? "cancelled" : doc.status}.`);
       await tx.execute(sql`select id from ${sql.raw(isReceipt ? "sales" : "purchases")} where id = ${doc.id} for update`);
       const outstanding = isReceipt ? await saleOutstanding(tx, doc.id) : await purchaseOutstanding(tx, doc.id);
-      if (round2(a.amount).gt(outstanding)) throw new AppError(`Allocation to ${doc.number} (Rs ${m(a.amount)}) exceeds its outstanding Rs ${m(outstanding)}.`);
+      if (round2(a.amount).gt(outstanding)) throw new AppError(`Rs ${m(a.amount)} is more than the Rs ${m(outstanding)} left to pay on ${doc.number}.`);
     }
 
     const prefix = isReceipt ? settings.documents.prefixes.receipt : settings.documents.prefixes.payment;

@@ -45,15 +45,15 @@ export function PaymentForm({ kind, accounts, methods, today, preset }: { kind: 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Amount (Rs)" required><Input type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
           <Field label="Date" required><Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label={isReceipt ? "Received into" : "Paid from"}><Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</Select></Field>
+          <Field label={isReceipt ? "Money goes into" : "Paid from"}><Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</Select></Field>
           <Field label="Method"><Select value={method} onChange={(e) => setMethod(e.target.value)}>{methods.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}</Select></Field>
-          <Field label="Reference" className="sm:col-span-2" hint="Cheque no., bank or wallet transaction ID (recorded only — no external integration)."><Input value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
-          <Field label="Narration" className="sm:col-span-2"><Textarea value={narration} onChange={(e) => setNarration(e.target.value)} /></Field>
+          <Field label="Reference" className="sm:col-span-2" hint="Cheque no. or bank / JazzCash / Easypaisa transaction ID."><Input value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
+          <Field label="Note" className="sm:col-span-2"><Textarea value={narration} onChange={(e) => setNarration(e.target.value)} /></Field>
         </div>
       </section>
       <section className="card p-4">
-        <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">Allocate to invoices (optional)</h2>{(summary?.open.length ?? 0) > 0 && <Button size="sm" variant="secondary" type="button" onClick={autoAllocate}>Oldest first</Button>}</div>
-        {!summary ? <p className="text-sm text-muted">Select a party to see open invoices.</p> : summary.open.length === 0 ? <p className="text-sm text-muted">No open invoices. The payment will reduce the general balance{isReceipt ? " or become an advance" : " or become an advance paid"}.</p> : (
+        <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">Which bills is this money for? (optional)</h2>{(summary?.open.length ?? 0) > 0 && <Button size="sm" variant="secondary" type="button" onClick={autoAllocate}>Oldest first</Button>}</div>
+        {!summary ? <p className="text-sm text-muted">Choose the customer or supplier to see unpaid bills.</p> : summary.open.length === 0 ? <p className="text-sm text-muted">No open invoices. The payment will reduce the general balance{isReceipt ? " or become an advance" : " or become an advance paid"}.</p> : (
           <ul className="divide-y divide-line">
             {summary.open.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
@@ -64,8 +64,8 @@ export function PaymentForm({ kind, accounts, methods, today, preset }: { kind: 
           </ul>
         )}
         <dl className="num mt-3 space-y-1 border-t border-line pt-2 text-sm">
-          <div className="flex justify-between"><dt className="text-muted">Allocated</dt><dd>{formatMoney(allocTotal)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted">Unallocated (general balance / advance)</dt><dd className={unallocated.lt(0) ? "text-danger" : ""}>{formatMoney(unallocated)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">Linked to bills</dt><dd>{formatMoney(allocTotal)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">Not linked to a bill (goes to the balance)</dt><dd className={unallocated.lt(0) ? "text-danger" : ""}>{formatMoney(unallocated)}</dd></div>
           {summary && <div className="flex justify-between font-bold"><dt>Balance after</dt><dd>{formatMoney(D(summary.balance).minus(Number(amount) || 0))}</dd></div>}
         </dl>
         {err && <p className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-red-900" role="alert">{err}</p>}
@@ -73,8 +73,8 @@ export function PaymentForm({ kind, accounts, methods, today, preset }: { kind: 
           const res = await postPaymentAction({ idempotencyKey: idem, kind, partyId: partyId!, date, amount: Number(amount), method, moneyAccountId: accountId, reference: reference || null, narration: narration || null,
             allocations: Object.entries(alloc).filter(([, v]) => Number(v) > 0).map(([documentId, v]) => ({ documentId, amount: Number(v) })) });
           if (res.ok) { toast("success", `${res.data.number} recorded.`); router.push(`/payments/${res.data.id}`); } else { setErr(res.error); toast("error", res.error); }
-        })}>{pending && <Loader2 className="size-4 animate-spin" />}{isReceipt ? "Record receipt" : "Record payment"}</Button>
-        <p className="mt-2 text-center text-[11px] text-muted">{isReceipt ? "Receipts reduce what the customer owes; they are not revenue." : "Supplier payments reduce what you owe; they are not expenses."}</p>
+        })}>{pending && <Loader2 className="size-4 animate-spin" />}{isReceipt ? "Save money received" : "Record payment"}</Button>
+        <p className="mt-2 text-center text-[11px] text-muted">{isReceipt ? "Money received lowers the customer's balance. It is not profit." : "Paying a supplier lowers what you have to pay. It is not an expense."}</p>
       </section>
     </div>
   );

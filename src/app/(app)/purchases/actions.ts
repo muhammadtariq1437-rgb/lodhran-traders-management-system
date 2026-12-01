@@ -4,7 +4,7 @@ import { runAction } from "@/server/action-helpers";
 import { correctPurchase, postPurchase, postPurchaseReturn, voidPurchase, type PurchaseInput } from "@/server/purchasing/purchases";
 
 export async function postPurchaseAction(input: PurchaseInput) {
-  const r = await runAction(["purchases.create"], (ctx) => postPurchase(ctx, input), "Purchase posted and stock received.");
+  const r = await runAction(["purchases.create"], (ctx) => postPurchase(ctx, input), "Purchase saved and stock added.");
   if (r.ok) revalidatePath("/");
   return r;
 }
@@ -15,5 +15,5 @@ export async function voidPurchaseAction(id: string, reason: string) {
   return runAction(["purchases.correct"], (ctx) => voidPurchase(ctx, id, reason), "Purchase voided and reversed.");
 }
 export async function purchaseReturnAction(input: Parameters<typeof postPurchaseReturn>[1]) {
-  return runAction(["purchases.return"], (ctx) => postPurchaseReturn(ctx, input), "Purchase return posted.");
+  return runAction(["purchases.return"], (ctx) => postPurchaseReturn(ctx, input), "Purchase return saved.");
 }

@@ -63,7 +63,7 @@ export function computePurchase(input: {
   });
   const subtotal = sum(lines.map((l) => l.net));
   const invoiceDiscount = round2(input.invoiceDiscount);
-  if (invoiceDiscount.gt(subtotal)) throw new AppError("Invoice discount cannot exceed the subtotal.");
+  if (invoiceDiscount.gt(subtotal)) throw new AppError("Discount cannot be more than the bill amount.");
   const tax = round2(input.tax);
   const freight = round2(input.freight);
   const weights = lines.map((l) => l.net);
@@ -266,7 +266,7 @@ export async function postPurchaseReturn(ctx: Ctx, input: z.input<typeof purchas
     await tx.execute(sql`select id from purchases where id = ${data.purchaseId} and organization_id = ${ctx.organizationId} for update`);
     const purchase = await tx.query.purchases.findFirst({ where: and(eq(schema.purchases.id, data.purchaseId), eq(schema.purchases.organizationId, ctx.organizationId)) });
     if (!purchase) throw new NotFoundError("Purchase not found.");
-    if (purchase.status !== "posted") throw new AppError("Only posted purchases can be returned.");
+    if (purchase.status !== "posted") throw new AppError("Only saved purchases can be returned.");
     if (data.date < purchase.date) throw new AppError("Return date cannot be before the purchase date.");
     const pLines = await tx.select().from(schema.purchaseLines).where(eq(schema.purchaseLines.purchaseId, purchase.id));
     const batchMap = await lockBatches(tx, ctx.organizationId, pLines.filter((l) => lines.some((x) => x.purchaseLineId === l.id)).map((l) => l.batchId!));
@@ -342,7 +342,7 @@ export async function purchaseVoidImpact(tx: Tx | typeof db, ctx: Ctx, purchaseI
   const batchIds = lines.map((l) => l.batchId!).filter(Boolean);
   const bs = batchIds.length ? await tx.select().from(schema.batches).where(inArray(schema.batches.id, batchIds)) : [];
   for (const b of bs) {
-    if (!D(b.availableQty).eq(D(b.receivedQty)) || b.status !== "active") blockers.push(`Batch ${b.batchNo} has been sold, returned, adjusted or quarantined (available ${b.availableQty} of ${b.receivedQty}). Reverse those transactions or reconcile first.`);
+    if (!D(b.availableQty).eq(D(b.receivedQty)) || b.status !== "active") blockers.push(`Batch ${b.batchNo} has been sold, returned, adjusted or on hold (available ${b.availableQty} of ${b.receivedQty}). Reverse those transactions or reconcile first.`);
   }
   const rets = await tx.select().from(schema.purchaseReturns).where(and(eq(schema.purchaseReturns.purchaseId, purchaseId), eq(schema.purchaseReturns.status, "posted")));
   if (rets.length) blockers.push("Purchase has posted returns.");

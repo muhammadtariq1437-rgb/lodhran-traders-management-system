@@ -22,9 +22,9 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   let blocked: string | null = null;
   let released: Record<string, number> | undefined;
   if (correct) {
-    if (!s.permissions.has("sales.correct")) blocked = "You do not have permission to correct invoices.";
+    if (!s.permissions.has("sales.correct")) blocked = "You are not allowed to correct bills.";
     const sale = await db.query.sales.findFirst({ where: and(eq(schema.sales.id, correct), eq(schema.sales.organizationId, s.organizationId)) });
-    if (!sale || sale.status !== "posted") blocked = "Only posted invoices can be corrected.";
+    if (!sale || sale.status !== "posted") blocked = "Only saved bills can be corrected.";
     else if (!blocked) {
       const customer = await db.query.customers.findFirst({ where: eq(schema.customers.id, sale.customerId) });
       const lines = await db.select().from(schema.saleLines).where(eq(schema.saleLines.saleId, sale.id));

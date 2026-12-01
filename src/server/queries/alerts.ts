@@ -30,7 +30,7 @@ export async function stockAlerts(organizationId: string) {
   for (const b of batches) {
     const name = `${b.product} · ${b.variant} · batch ${b.batch_no}`;
     if (Number(b.available_qty) < 0) out.push({ kind: "negative", title: "Negative stock", detail: `${name}: ${b.available_qty}`, href: "/inventory/exceptions", severity: "critical" });
-    else if (b.status === "quarantined") out.push({ kind: "quarantined", title: "Quarantined", detail: `${name}: ${b.available_qty} held`, href: `/inventory/batches/${b.id}`, severity: "warning" });
+    else if (b.status === "quarantined") out.push({ kind: "quarantined", title: "On hold", detail: `${name}: ${b.available_qty} held`, href: `/inventory/batches/${b.id}`, severity: "warning" });
     else if (b.expiry_date && b.expiry_date < today) out.push({ kind: "expired", title: "Expired — blocked from sale", detail: `${name}: ${b.available_qty} expired ${b.expiry_date}`, href: `/inventory/batches/${b.id}`, severity: "critical" });
     else if (b.expiry_date) {
       const days = Math.round((Date.parse(b.expiry_date) - Date.parse(today)) / 864e5);
@@ -39,7 +39,7 @@ export async function stockAlerts(organizationId: string) {
   }
   for (const v of stock) {
     if (Number(v.sellable) <= 0 && Number(v.total) >= 0) out.push({ kind: "out_of_stock", title: "Out of stock", detail: `${v.product} · ${v.variant}`, href: `/inventory?variant=${v.variant_id}`, severity: "warning" });
-    else if (v.reorder_level !== null && Number(v.sellable) <= Number(v.reorder_level)) out.push({ kind: "low_stock", title: "Reorder", detail: `${v.product} · ${v.variant}: ${v.sellable} left (reorder at ${Number(v.reorder_level)})`, href: `/inventory?variant=${v.variant_id}`, severity: "warning" });
+    else if (v.reorder_level !== null && Number(v.sellable) <= Number(v.reorder_level)) out.push({ kind: "low_stock", title: "Low stock", detail: `${v.product} · ${v.variant}: ${v.sellable} left (reorder at ${Number(v.reorder_level)})`, href: `/inventory?variant=${v.variant_id}`, severity: "warning" });
   }
   if (ex.n > 0) out.push({ kind: "exception", title: "Open stock exceptions", detail: `${ex.n} oversale override(s) awaiting reconciliation`, href: "/inventory/exceptions", severity: "critical" });
   return out;

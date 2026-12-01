@@ -37,7 +37,7 @@ export async function createProduct(ctx: Ctx, input: z.input<typeof productSchem
   const data = productSchema.parse(input);
   const run = async (tx: Tx) => {
     const dup = await tx.query.products.findFirst({ where: and(eq(schema.products.organizationId, ctx.organizationId), sql`lower(${schema.products.name}) = lower(${data.name})`) });
-    if (dup) throw new AppError(`Product "${dup.name}" already exists (${dup.code}). Add a variant to it instead.`);
+    if (dup) throw new AppError(`Medicine "${dup.name}" already exists (${dup.code}). Add a new packing to it instead.`);
     const settings = await getSettings(tx, ctx.organizationId);
     const code = await nextNumber(tx, ctx.organizationId, "product", settings.documents.prefixes.product, 4);
     const [p] = await tx.insert(schema.products).values({
@@ -91,8 +91,8 @@ export const variantSchema = z.object({
 function validateVariant(data: z.output<typeof variantSchema>) {
   const seen = new Set<string>();
   for (const c of data.conversions) {
-    if (c.unitId === data.baseUnitId) throw new AppError("The base unit is always 1 — do not add it as a conversion.");
-    if (seen.has(c.unitId)) throw new AppError("Each unit may only have one conversion.");
+    if (c.unitId === data.baseUnitId) throw new AppError("The smallest unit is always 1 — do not add it again.");
+    if (seen.has(c.unitId)) throw new AppError("Each unit can be added only once.");
     seen.add(c.unitId);
   }
   if (data.minimumSaleRate != null && data.defaultSaleRate != null && data.minimumSaleRate > data.defaultSaleRate) throw new AppError("Minimum sale rate cannot exceed the default sale rate.");
@@ -107,7 +107,7 @@ export async function saveVariant(ctx: Ctx, productId: string, variantId: string
     if (!product) throw new NotFoundError("Product not found.");
     const sku = data.sku ?? `${product.code}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const dupSku = await tx.query.productVariants.findFirst({ where: and(eq(schema.productVariants.organizationId, ctx.organizationId), eq(schema.productVariants.sku, sku), variantId ? ne(schema.productVariants.id, variantId) : sql`true`) });
-    if (dupSku) throw new AppError(`SKU ${sku} is already used.`);
+    if (dupSku) throw new AppError(`Code ${sku} is already used.`);
     if (data.barcode) {
       const dupBc = await tx.query.productVariants.findFirst({ where: and(eq(schema.productVariants.organizationId, ctx.organizationId), eq(schema.productVariants.barcode, data.barcode), variantId ? ne(schema.productVariants.id, variantId) : sql`true`) });
       if (dupBc) throw new AppError(`Barcode ${data.barcode} is already used.`);
@@ -122,10 +122,10 @@ export async function saveVariant(ctx: Ctx, productId: string, variantId: string
     let id = variantId;
     if (variantId) {
       const old = await tx.query.productVariants.findFirst({ where: and(eq(schema.productVariants.id, variantId), eq(schema.productVariants.productId, productId)) });
-      if (!old) throw new NotFoundError("Variant not found.");
+      if (!old) throw new NotFoundError("Medicine packing not found.");
       if (old.baseUnitId !== data.baseUnitId) {
         const used = await tx.execute(sql`select 1 from stock_movements where variant_id = ${variantId} limit 1`);
-        if (used.length) throw new AppError("The base unit cannot change after stock has moved. Create a new variant instead.");
+        if (used.length) throw new AppError("The smallest unit cannot change after stock was added. Add a new packing instead.");
       }
       await tx.update(schema.productVariants).set({ ...values, updatedAt: new Date() }).where(eq(schema.productVariants.id, variantId));
       const existingConv = await tx.select().from(schema.variantUnits).where(eq(schema.variantUnits.variantId, variantId));
@@ -133,7 +133,7 @@ export async function saveVariant(ctx: Ctx, productId: string, variantId: string
         const next = data.conversions.find((c) => c.unitId === ec.unitId);
         if (!next || !D(next.factor).eq(D(ec.factor))) {
           const used = await tx.execute(sql`select 1 from sale_lines where variant_id=${variantId} and unit_id=${ec.unitId} union all select 1 from purchase_lines where variant_id=${variantId} and unit_id=${ec.unitId} limit 1`);
-          if (used.length) throw new AppError("A unit conversion already used on posted documents cannot be changed or removed.");
+          if (used.length) throw new AppError("This unit is already used on saved bills, so it cannot be changed.");
         }
       }
       await tx.delete(schema.variantUnits).where(eq(schema.variantUnits.variantId, variantId));
@@ -197,20 +197,20 @@ export async function postOpeningStock(ctx: Ctx, input: z.input<typeof openingSt
   const data = openingStockSchema.parse(input);
   const run = async (tx: Tx) => {
     const v = await tx.query.productVariants.findFirst({ where: and(eq(schema.productVariants.id, data.variantId), eq(schema.productVariants.organizationId, ctx.organizationId)) });
-    if (!v) throw new NotFoundError("Variant not found.");
-    if (data.expiryDate && data.expiryDate < (data.date ?? todayPK())) throw new AppError("Expired stock cannot be entered as opening sellable stock. Record it and quarantine it via adjustments if needed.");
+    if (!v) throw new NotFoundError("Medicine packing not found.");
+    if (data.expiryDate && data.expiryDate < (data.date ?? todayPK())) throw new AppError("Expired stock cannot be added as stock to sell.");
     const clash = await tx.query.batches.findFirst({ where: and(eq(schema.batches.organizationId, ctx.organizationId), eq(schema.batches.variantId, v.id), eq(schema.batches.batchNo, data.batchNo)) });
     if (clash) throw new AppError(`Batch ${data.batchNo} already exists for this product.`);
     const [b] = await tx.insert(schema.batches).values({
       organizationId: ctx.organizationId, branchId: ctx.branchId, variantId: v.id, batchNo: data.batchNo, supplierId: data.supplierId ?? null,
       receivedDate: data.date, mfgDate: data.mfgDate, expiryDate: data.expiryDate, receivedQty: String(data.quantity), availableQty: "0",
       unitCost: data.unitCost != null ? r(data.unitCost) : null, costProvisional: data.unitCost == null,
-      saleRate: data.saleRate != null ? r(data.saleRate) : v.defaultSaleRate, location: data.location, isDemo: !!opts.isDemo, notes: "Opening stock",
+      saleRate: data.saleRate != null ? r(data.saleRate) : v.defaultSaleRate, location: data.location, isDemo: !!opts.isDemo, notes: "Stock already in shop",
     }).returning();
     await moveStock(tx, ctx, { variantId: v.id, batchId: b.id, date: data.date, type: "opening", quantity: data.quantity, unitCost: b.unitCost, costProvisional: b.unitCost === null, sourceType: "opening_stock", sourceId: b.id });
     if (b.unitCost !== null) {
       const value = D(data.quantity).mul(D(b.unitCost));
-      await postJournal(tx, ctx, { date: data.date, sourceType: "opening_stock", sourceId: b.id, memo: `Opening stock ${data.batchNo}`, lines: [{ key: "INVENTORY", debit: value }, { key: "OPENING_EQUITY", credit: value }] });
+      await postJournal(tx, ctx, { date: data.date, sourceType: "opening_stock", sourceId: b.id, memo: `Stock already in shop ${data.batchNo}`, lines: [{ key: "INVENTORY", debit: value }, { key: "OPENING_EQUITY", credit: value }] });
     }
     await audit(tx, ctx, { action: "opening_stock_posted", entity: "batch", entityId: b.id, reference: data.batchNo, newValues: data });
     return b;

@@ -24,13 +24,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [tot] = await db.execute<{ n: number; total: string }>(sql`select count(*)::int n, coalesce(sum(r.total),0) total from sale_returns r join customers pt on pt.id=r.customer_id join sales d on d.id=r.sale_id where ${where}`);
   return (
     <div>
-      <PageHeader title="Sales returns" crumbs={[{ href: "/sales", label: "Sales" }, { label: "Returns" }]} description="Returns are created from the original invoice." />
+      <PageHeader title="Sales returns" crumbs={[{ href: "/sales", label: "Sales" }, { label: "Returns" }]} description="Returns are made from the original bill." />
       <div className="card overflow-hidden">
-        <FilterBar period defaultPeriod="3m" placeholder="Return no., party, invoice…" />
+        <FilterBar period defaultPeriod="3m" placeholder="Return no., customer, bill…" />
         {showAmt && <div className="border-b border-line bg-slate-50/60 px-4 py-2 text-sm">{tot.n} returns · <Money value={tot.total} className="font-semibold" /></div>}
         {rows.length === 0 ? <EmptyState icon={<Undo2 className="size-5" />} title="No returns in this period" /> : (
           <Table>
-            <thead><tr><th className="th">Return</th><th className="th">Date</th><th className="th">Party</th><th className="th">Invoice</th><th className="th">Reason</th><th className="th">Settlement</th>{showAmt && <th className="th text-right">Amount</th>}<th className="th">Status</th></tr></thead>
+            <thead><tr><th className="th">Return</th><th className="th">Date</th><th className="th">Customer / supplier</th><th className="th">Bill</th><th className="th">Reason</th><th className="th">How it was settled</th>{showAmt && <th className="th text-right">Amount</th>}<th className="th">Status</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50"><td className="td"><Link className="link" href={`/sales/returns/${r.id}`}>{r.number}</Link></td><td className="td num">{formatDate(r.date)}</td>
                 <td className="td"><Link href={`/customers/${r.party_id}`} className="hover:text-primary">{r.party}</Link></td><td className="td"><Link className="link" href={`/sales/${r.doc_id}`}>{r.doc}</Link></td>

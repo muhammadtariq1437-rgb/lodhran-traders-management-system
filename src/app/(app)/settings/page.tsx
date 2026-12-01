@@ -19,7 +19,7 @@ export default async function Page() {
   const P = st.documents.prefixes;
   return (
     <div className="space-y-4">
-      <PageHeader title="Business settings" crumbs={[{ label: "Administration" }, { label: "Settings" }]} description="Changes apply to new documents. Posted documents keep the snapshot taken when they were posted." />
+      <PageHeader title="Business settings" crumbs={[{ label: "Administration" }, { label: "Settings" }]} description="Changes apply to new bills only. Old bills stay as they were." />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Business profile">
           <ActionForm action={saveSettingsAction.bind(null, "business")}>
@@ -41,21 +41,21 @@ export default async function Page() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Default paper size"><Select name="paperSize" defaultValue={st.documents.paperSize}><option>A4</option><option>A5</option></Select></Field>
               <Field label="Number padding (digits)"><Input name="numberPadding" type="number" min="3" max="8" defaultValue={st.documents.numberPadding} /></Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showStamp" defaultChecked={st.documents.showStamp} />Print the shop stamp on invoices & receipts</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showBatchOnInvoice" defaultChecked={st.documents.showBatchOnInvoice} />Show batch numbers on invoices</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showStamp" defaultChecked={st.documents.showStamp} />Print the shop stamp on bills & receipts</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showBatchOnInvoice" defaultChecked={st.documents.showBatchOnInvoice} />Show batch numbers on bills</label>
               <div className="grid grid-cols-3 gap-2 sm:col-span-2">
                 {(["sale", "saleReturn", "purchase", "purchaseReturn", "receipt", "payment", "refund", "expense", "transfer", "adjustment"] as const).map((k) => (
                   <Field key={k} label={`${k.replace(/([A-Z])/g, " $1")} prefix`}><Input name={`prefix_${k}`} defaultValue={P[k]} maxLength={8} /></Field>
                 ))}
               </div>
-              <Field label="Invoice notes" className="sm:col-span-2"><Textarea name="invoiceNotes" defaultValue={st.documents.invoiceNotes} /></Field>
-              <Field label="Terms" className="sm:col-span-2"><Textarea name="terms" defaultValue={st.documents.terms} /></Field>
+              <Field label="Note on bill" className="sm:col-span-2"><Textarea name="invoiceNotes" defaultValue={st.documents.invoiceNotes} /></Field>
+              <Field label="Days to pay" className="sm:col-span-2"><Textarea name="terms" defaultValue={st.documents.terms} /></Field>
             </div>
-            <p className="mt-2 text-xs text-muted">Numbers are allocated by a locked database sequence, so concurrent users never receive the same number. The stamp is a visual mark only — not a certification or digital signature.</p>
+            <p className="mt-2 text-xs text-muted">Bill numbers are never repeated. The stamp is only a picture, not a legal signature.</p>
           </ActionForm>
         </Card>
         <Card title="Tax (optional)">
-          <Alert tone="info">Tax is disabled by default. No Pakistani tax rate is assumed and the system makes no compliance claims — configure only what your accountant confirms.</Alert>
+          <Alert tone="info">Tax is off. Turn it on only if your accountant tells you to.</Alert>
           <ActionForm action={saveSettingsAction.bind(null, "tax")} className="mt-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={st.tax.enabled} />Enable tax</label>
@@ -64,23 +64,23 @@ export default async function Page() {
             </div>
           </ActionForm>
         </Card>
-        <Card title="Inventory, cash & aging">
+        <Card title="Stock, cash & dues">
           <ActionForm action={saveSettingsAction.bind(null, "inventory")}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Expiry warnings (days)" hint="e.g. 30, 60, 90"><Input name="expiryWarningDays" defaultValue={st.inventory.expiryWarningDays.join(", ")} /></Field>
-              <Field label="Aging buckets (days)" hint="e.g. 30, 60, 90 → current, 1–30, 31–60, 61–90, >90"><Input name="agingBuckets" defaultValue={st.aging.buckets.join(", ")} /></Field>
-              <Field label="Adjustment reasons (one per line)" className="sm:col-span-2"><Textarea name="adjustmentReasons" rows={5} defaultValue={st.inventory.adjustmentReasons.join("\n")} /></Field>
-              <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="allowNegativeCash" defaultChecked={st.inventory.allowNegativeCash} />Allow any cash/bank account to go negative (overdraft). Leave off to block overspending.</label>
+              <Field label="Late payment groups (days)" hint="e.g. 30, 60, 90 → current, 1–30, 31–60, 61–90, >90"><Input name="agingBuckets" defaultValue={st.aging.buckets.join(", ")} /></Field>
+              <Field label="Stock correction reasons (one per line)" className="sm:col-span-2"><Textarea name="adjustmentReasons" rows={5} defaultValue={st.inventory.adjustmentReasons.join("\n")} /></Field>
+              <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="allowNegativeCash" defaultChecked={st.inventory.allowNegativeCash} />Allow a cash/bank balance to go below zero. Leave off to stop spending more than you have.</label>
             </div>
           </ActionForm>
         </Card>
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Units">
-          <div className="mb-3 flex flex-wrap gap-1.5">{units.map((u) => <Badge key={u.id}>{u.name}{u.allowsFraction ? " · fractional" : ""}</Badge>)}</div>
+          <div className="mb-3 flex flex-wrap gap-1.5">{units.map((u) => <Badge key={u.id}>{u.name}{u.allowsFraction ? " · decimals allowed" : ""}</Badge>)}</div>
           <ActionForm action={addLookupAction.bind(null, "unit")} submitLabel="Add unit" resetOnSuccess>
             <div className="grid grid-cols-2 gap-2"><Field label="Name"><Input name="name" required /></Field><Field label="Code"><Input name="code" required maxLength={20} /></Field>
-              <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="allowsFraction" />Allow fractional quantities</label></div>
+              <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="allowsFraction" />Allow decimal quantities (like 0.5)</label></div>
           </ActionForm>
         </Card>
         <Card title="Expense categories">
@@ -89,7 +89,7 @@ export default async function Page() {
         </Card>
         <Card title="Payment methods">
           <div className="mb-3 flex flex-wrap gap-1.5">{methods.map((m) => <Badge key={m.id}>{m.name}</Badge>)}</div>
-          <p className="mb-2 text-xs text-muted">Recording only — no external payment integration.</p>
+          <p className="mb-2 text-xs text-muted">For your record only.</p>
           <ActionForm action={addLookupAction.bind(null, "payment_method")} submitLabel="Add method" resetOnSuccess><Field label="Name"><Input name="name" required /></Field></ActionForm>
         </Card>
       </div>

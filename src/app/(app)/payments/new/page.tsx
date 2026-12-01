@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ k
   }
   return (
     <div className="max-w-6xl">
-      <PageHeader title={kind === "receipt" ? "Receive payment from customer" : "Pay supplier"} crumbs={[{ href: "/payments", label: "Receipts & payments" }, { label: "New" }]} />
+      <PageHeader title={kind === "receipt" ? "Receive money from customer" : "Pay supplier"} crumbs={[{ href: "/payments", label: "Money received & paid" }, { label: "New" }]} />
       <PaymentForm kind={kind} accounts={accounts} methods={methods} today={todayPK()} preset={preset} />
     </div>
   );

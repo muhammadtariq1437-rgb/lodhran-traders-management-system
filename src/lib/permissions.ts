@@ -13,7 +13,7 @@ export const PERMISSIONS = {
   "products.view": "View products",
   "products.manage": "Manage products, variants and prices",
   "inventory.view": "View stock and batches",
-  "inventory.adjust": "Stock adjustments, quarantine, disposal",
+  "inventory.adjust": "Stock corrections, quarantine, disposal",
   "inventory.reconcile": "Reconcile stock exceptions",
   "customers.view": "View customers",
   "customers.manage": "Manage customers",
@@ -54,12 +54,12 @@ export const DEFAULT_ROLES: { key: string; name: string; description: string; pe
     permissions: ALL_PERMISSIONS.filter((p) => !["users.manage", "demo.reset", "settings.manage"].includes(p)),
   },
   {
-    key: "sales", name: "Sales", description: "POS, customers and receipts. No purchase costs or profit.",
+    key: "sales", name: "Sales", description: "Bills, customers and payments. Cannot see buying cost or profit.",
     permissions: ["dashboard.view", "sales.view", "sales.create", "sales.return", "products.view", "inventory.view",
       "customers.view", "customers.manage", "payments.view", "payments.receive", "reports.view"],
   },
   {
-    key: "inventory", name: "Inventory", description: "Purchases, batches and stock control",
+    key: "inventory", name: "Stock", description: "Purchases, batches and stock control",
     permissions: ["dashboard.view", "products.view", "products.manage", "inventory.view", "inventory.adjust", "inventory.reconcile",
       "purchases.view", "purchases.create", "purchases.return", "suppliers.view", "suppliers.manage", "costs.view", "reports.view"],
   },

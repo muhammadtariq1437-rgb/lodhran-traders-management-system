@@ -35,8 +35,8 @@ describe("invoice math", () => {
 describe("formatting & settings", () => {
   it("formats PKR and balance labels", () => {
     expect(formatMoney(-1234.5)).toBe("-Rs 1,234.50");
-    expect(balanceLabel(-5, "customer")).toBe("Advance");
-    expect(balanceLabel(5, "supplier")).toBe("Payable");
+    expect(balanceLabel(-5, "customer")).toBe("Paid in advance");
+    expect(balanceLabel(5, "supplier")).toBe("To pay");
   });
   it("defaults keep tax disabled and the address empty", () => {
     const s = settingsSchema.parse({});

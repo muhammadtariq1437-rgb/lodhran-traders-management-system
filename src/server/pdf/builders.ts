@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { say } from "@/lib/words";
 import { db, schema } from "@/db";
 import { NotFoundError, PermissionError } from "@/lib/errors";
 import { formatDate } from "@/lib/dates";
@@ -32,24 +33,24 @@ export async function saleSpec(s: SessionUser, id: string, size: "A4" | "A5", se
   ];
   const totals: PdfSpec["totals"] = [
     { label: "Subtotal", value: PKR(sale.subtotal) },
-    ...(D(sale.invoiceDiscount).gt(0) ? [{ label: "Invoice discount", value: `-${PKR(sale.invoiceDiscount)}` }] : []),
+    ...(D(sale.invoiceDiscount).gt(0) ? [{ label: "Discount on whole bill", value: `-${PKR(sale.invoiceDiscount)}` }] : []),
     ...(D(sale.tax).gt(0) ? [{ label: snap.totals?.taxLabel ?? "Tax", value: PKR(sale.tax) }] : []),
-    { label: "Invoice total", value: PKR(sale.total), strong: true },
+    { label: "Bill total", value: PKR(sale.total), strong: true },
     { label: "Paid", value: PKR(sale.paid) },
-    { label: "Current invoice balance", value: PKR(sale.invoiceBalance) },
-    { label: "Previous balance", value: PKR(sale.previousBalance) },
-    { label: "GRAND TOTAL BALANCE", value: PKR(sale.grandBalance), highlight: true },
+    { label: "Left to pay on this bill", value: PKR(sale.invoiceBalance) },
+    { label: "Old balance", value: PKR(sale.previousBalance) },
+    { label: "TOTAL BALANCE (OLD + THIS BILL)", value: PKR(sale.grandBalance), highlight: true },
   ];
   return {
-    title: "Sales Invoice", number: sale.number, date: formatDate(sale.date), size, showStamp: settings.documents.showStamp,
+    title: "Sale Bill", number: sale.number, date: formatDate(sale.date), size, showStamp: settings.documents.showStamp,
     status: sale.status !== "posted" ? sale.status.toUpperCase() : undefined,
-    party: { label: "Party name", name: c?.name ?? "", lines: [[c?.farmName, c?.code].filter(Boolean).join(" · "), [c?.phone, c?.address, c?.city].filter(Boolean).join(" · ")] },
-    fields: [["Received from", sale.receivedFrom ?? ""], ["Narration", sale.narration ?? ""], ["Sale type", sale.saleType.toUpperCase() + (snap.receiptNumber ? ` · Receipt ${snap.receiptNumber}` : "")]],
+    party: { label: "Customer name", name: c?.name ?? "", lines: [[c?.farmName, c?.code].filter(Boolean).join(" · "), [c?.phone, c?.address, c?.city].filter(Boolean).join(" · ")] },
+    fields: [["Received from", sale.receivedFrom ?? ""], ["Note", sale.narration ?? ""], ["Payment", say(sale.saleType) + (snap.receiptNumber ? ` · Receipt ${snap.receiptNumber}` : "")]],
     columns,
     rows: (snap.lines ?? []).map((l, i) => ({ no: String(i + 1), detail: `${l.product} — ${l.variant}`, batch: l.batches.join(", "), qty: `${formatQty(l.quantity)} ${l.unit}`, rate: fm(l.rate), disc: Number(l.discount) ? fm(l.discount) : "", amount: fm(l.amount) })),
     totals,
     notes: [
-      "Balances shown are as at the time this invoice was posted; later receipts are not included.",
+      "Balances are as on the date of this bill. Later payments are not included.",
       settings.documents.invoiceNotes, settings.documents.terms,
       sale.status !== "posted" ? `This invoice was ${sale.status}: ${sale.correctionReason ?? ""}` : "",
     ],
@@ -63,9 +64,9 @@ export async function purchaseSpec(s: SessionUser, id: string, size: "A4" | "A5"
   const sup = (await db.query.suppliers.findFirst({ where: eq(schema.suppliers.id, p.supplierId) }))!;
   const lines = (await db.select().from(schema.purchaseLines).where(eq(schema.purchaseLines.purchaseId, id))).sort((a, b) => a.lineNo - b.lineNo);
   return {
-    title: "Purchase Invoice", number: p.number, date: formatDate(p.date), size, status: p.status !== "posted" ? p.status.toUpperCase() : undefined,
+    title: "Purchase Bill", number: p.number, date: formatDate(p.date), size, status: p.status !== "posted" ? p.status.toUpperCase() : undefined,
     party: { label: "Supplier", name: sup.name, lines: [[sup.code, sup.phone, sup.city].filter(Boolean).join(" · ")] },
-    fields: [["Supplier invoice", p.supplierInvoiceNo ?? ""], ["Payment type", p.paymentType.toUpperCase()], ["Freight / bilty", D(p.freight).gt(0) ? `${PKR(p.freight)} (${p.freightTreatment === "capitalize" ? "added to stock cost" : "expensed"})` : "—"], ["Notes", p.notes ?? ""]],
+    fields: [["Supplier's bill no.", p.supplierInvoiceNo ?? ""], ["Payment type", p.paymentType.toUpperCase()], ["Freight / bilty", D(p.freight).gt(0) ? `${PKR(p.freight)} (${p.freightTreatment === "capitalize" ? "added to stock cost" : "expensed"})` : "—"], ["Notes", p.notes ?? ""]],
     columns: [
       { key: "no", label: "No.", width: 5, align: "center" }, { key: "detail", label: "Detail", width: 33 }, { key: "batch", label: "Batch / expiry", width: 18 },
       { key: "qty", label: "Qty", width: 11, align: "right" }, { key: "rate", label: "Rate", width: 11, align: "right" }, { key: "disc", label: "Disc.", width: 8, align: "right" }, { key: "amount", label: "Amount", width: 14, align: "right" },
@@ -73,11 +74,11 @@ export async function purchaseSpec(s: SessionUser, id: string, size: "A4" | "A5"
     rows: lines.map((l, i) => { const sn = l.snapshot as { product: string; variant: string; unit: string }; return { no: String(i + 1), detail: `${sn.product} — ${sn.variant}`, batch: `${l.batchNo}${l.expiryDate ? " · " + formatDate(l.expiryDate) : ""}`, qty: `${formatQty(l.quantity)} ${sn.unit}`, rate: fm(l.rate), disc: D(l.discount).gt(0) ? fm(l.discount) : "", amount: fm(l.net) }; }),
     totals: [
       { label: "Subtotal", value: PKR(p.subtotal) },
-      ...(D(p.invoiceDiscount).gt(0) ? [{ label: "Invoice discount", value: `-${PKR(p.invoiceDiscount)}` }] : []),
+      ...(D(p.invoiceDiscount).gt(0) ? [{ label: "Discount on whole bill", value: `-${PKR(p.invoiceDiscount)}` }] : []),
       ...(D(p.tax).gt(0) ? [{ label: "Tax", value: PKR(p.tax) }] : []),
       ...(p.freightOnSupplierBill && D(p.freight).gt(0) ? [{ label: "Freight on bill", value: PKR(p.freight) }] : []),
-      { label: "Payable to supplier", value: PKR(p.total), strong: true }, { label: "Paid", value: PKR(p.paid) },
-      { label: "BALANCE ON INVOICE", value: PKR(D(p.total).minus(p.paid).toString()), highlight: true },
+      { label: "Total to pay supplier", value: PKR(p.total), strong: true }, { label: "Paid", value: PKR(p.paid) },
+      { label: "LEFT TO PAY ON THIS BILL", value: PKR(D(p.total).minus(p.paid).toString()), highlight: true },
     ],
   };
 }
@@ -89,16 +90,16 @@ export async function paymentSpec(s: SessionUser, id: string, size: "A4" | "A5",
   const party = p.partyType === "customer" ? await db.query.customers.findFirst({ where: eq(schema.customers.id, p.partyId) }) : await db.query.suppliers.findFirst({ where: eq(schema.suppliers.id, p.partyId) });
   const acc = await db.query.moneyAccounts.findFirst({ where: eq(schema.moneyAccounts.id, p.moneyAccountId) });
   const allocs = await db.execute<{ number: string; amount: string }>(sql`select coalesce(s.number, pu.number) number, pa.amount from payment_allocations pa left join sales s on s.id=pa.document_id and pa.document_type='sale' left join purchases pu on pu.id=pa.document_id and pa.document_type='purchase' where pa.payment_id=${id}`);
-  const titles: Record<string, string> = { receipt: "Payment Receipt", supplier_payment: "Payment Voucher", customer_refund: "Refund Voucher", supplier_refund: "Refund Receipt" };
+  const titles: Record<string, string> = { receipt: "Payment Receipt", supplier_payment: "Payment Slip", customer_refund: "Refund Slip", supplier_refund: "Refund Receipt" };
   const allocated = allocs.reduce((a, x) => a.plus(x.amount), D(0));
   return {
-    title: titles[p.kind] ?? "Voucher", number: p.number, date: formatDate(p.date), size, showStamp: settings.documents.showStamp, status: p.status !== "posted" ? p.status.toUpperCase() : undefined,
+    title: titles[p.kind] ?? "Slip", number: p.number, date: formatDate(p.date), size, showStamp: settings.documents.showStamp, status: p.status !== "posted" ? p.status.toUpperCase() : undefined,
     party: { label: p.kind === "receipt" || p.kind === "supplier_refund" ? "Received from" : "Paid to", name: party?.name ?? "", lines: [[party?.code, party?.phone].filter(Boolean).join(" · ")] },
-    fields: [["Method", p.method.replace(/_/g, " ").toUpperCase()], ["Account", acc?.name ?? ""], ["Reference", p.reference ?? ""], ["Narration", p.narration ?? ""]],
+    fields: [["Method", p.method.replace(/_/g, " ").toUpperCase()], ["Account", acc?.name ?? ""], ["Reference", p.reference ?? ""], ["Note", p.narration ?? ""]],
     columns: [{ key: "detail", label: "Detail", width: 70 }, { key: "amount", label: "Amount", width: 30, align: "right" }],
-    rows: [...allocs.map((a) => ({ detail: `Against invoice ${a.number}`, amount: fm(a.amount) })), ...(D(p.amount).minus(allocated).gt(0) ? [{ detail: allocs.length ? "On account / general balance" : "On account", amount: fm(D(p.amount).minus(allocated).toString()) }] : [])],
+    rows: [...allocs.map((a) => ({ detail: `For bill ${a.number}`, amount: fm(a.amount) })), ...(D(p.amount).minus(allocated).gt(0) ? [{ detail: allocs.length ? "Added to the account balance" : "On account", amount: fm(D(p.amount).minus(allocated).toString()) }] : [])],
     totals: [{ label: "TOTAL", value: PKR(p.amount), highlight: true }],
-    notes: ["This is a record of payment and is not a tax invoice."],
+    notes: ["This is a payment record, not a tax invoice."],
   };
 }
 
@@ -109,9 +110,9 @@ export async function expenseSpec(s: SessionUser, id: string, size: "A4" | "A5")
   const cat = await db.query.expenseCategories.findFirst({ where: eq(schema.expenseCategories.id, e.categoryId) });
   const acc = await db.query.moneyAccounts.findFirst({ where: eq(schema.moneyAccounts.id, e.moneyAccountId) });
   return {
-    title: "Expense Voucher", number: e.number, date: formatDate(e.date), size, status: e.status !== "posted" ? e.status.toUpperCase() : undefined,
+    title: "Expense Slip", number: e.number, date: formatDate(e.date), size, status: e.status !== "posted" ? e.status.toUpperCase() : undefined,
     party: { label: "Paid to", name: e.payee ?? "—", lines: [] },
-    fields: [["Category", cat?.name ?? ""], ["Paid from", acc?.name ?? ""], ["Method", e.method.replace(/_/g, " ").toUpperCase()], ["Narration", e.narration ?? ""]],
+    fields: [["Category", cat?.name ?? ""], ["Paid from", acc?.name ?? ""], ["Method", e.method.replace(/_/g, " ").toUpperCase()], ["Note", e.narration ?? ""]],
     columns: [{ key: "detail", label: "Detail", width: 70 }, { key: "amount", label: "Amount", width: 30, align: "right" }],
     rows: [{ detail: e.description, amount: fm(e.amount) }],
     totals: [{ label: "TOTAL", value: PKR(e.amount), highlight: true }],
@@ -128,8 +129,8 @@ export async function saleReturnSpec(s: SessionUser, id: string, size: "A4" | "A
     select p.name product, v.name variant, b.batch_no, l.base_quantity, l.amount, l.disposition from sale_return_lines l join product_variants v on v.id=l.variant_id join products p on p.id=v.product_id left join batches b on b.id=l.batch_id where l.return_id=${id}`);
   return {
     title: "Sales Return", number: r.number, date: formatDate(r.date), size, showStamp: settings.documents.showStamp,
-    party: { label: "Party name", name: c.name, lines: [c.code] },
-    fields: [["Original invoice", sale.number], ["Reason", r.reason], ["Settlement", r.settlement === "refund" ? "Refunded" : "Adjusted against balance"]],
+    party: { label: "Customer name", name: c.name, lines: [c.code] },
+    fields: [["Original bill", sale.number], ["Reason", r.reason], ["How it was settled", r.settlement === "refund" ? "Refunded" : "Adjusted against balance"]],
     columns: [{ key: "detail", label: "Detail", width: 40 }, { key: "batch", label: "Batch", width: 16 }, { key: "qty", label: "Qty", width: 12, align: "right" }, { key: "disp", label: "Condition", width: 14 }, { key: "amount", label: "Amount", width: 18, align: "right" }],
     rows: lines.map((l) => ({ detail: `${l.product} — ${l.variant}`, batch: l.batch_no ?? "—", qty: formatQty(l.base_quantity), disp: l.disposition, amount: fm(l.amount) })),
     totals: [...(D(r.tax).gt(0) ? [{ label: "Tax reversed", value: PKR(r.tax) }] : []), { label: "RETURN CREDIT", value: PKR(r.total), highlight: true }],
@@ -147,7 +148,7 @@ export async function purchaseReturnSpec(s: SessionUser, id: string, size: "A4" 
   return {
     title: "Purchase Return", number: r.number, date: formatDate(r.date), size,
     party: { label: "Supplier", name: sup.name, lines: [sup.code] },
-    fields: [["Original purchase", p.number], ["Reason", r.reason], ["Settlement", r.settlement === "refund" ? "Refund received" : "Adjusted against payable"]],
+    fields: [["Original purchase", p.number], ["Reason", r.reason], ["How it was settled", r.settlement === "refund" ? "Refund received" : "Adjusted against payable"]],
     columns: [{ key: "detail", label: "Detail", width: 46 }, { key: "batch", label: "Batch", width: 18 }, { key: "qty", label: "Qty", width: 14, align: "right" }, { key: "amount", label: "Amount", width: 22, align: "right" }],
     rows: lines.map((l) => ({ detail: `${l.product} — ${l.variant}`, batch: l.batch_no, qty: formatQty(l.base_quantity), amount: fm(l.amount) })),
     totals: [{ label: "SUPPLIER CREDIT", value: PKR(r.total), highlight: true }],
@@ -160,12 +161,12 @@ export async function statementSpec(s: SessionUser, kind: "customer" | "supplier
   return {
     title: kind === "customer" ? "Customer Statement" : "Supplier Statement", date: `${formatDate(from)} to ${formatDate(to)}`, size,
     party: { label: kind === "customer" ? "Customer" : "Supplier", name: st.party.name, lines: [[st.party.code, st.party.phone, st.party.city].filter(Boolean).join(" · ")] },
-    columns: [{ key: "date", label: "Date", width: 12 }, { key: "ref", label: "Reference", width: 14 }, { key: "type", label: "Type", width: 13 }, { key: "narration", label: "Narration", width: 25 }, { key: "debit", label: "Debit", width: 12, align: "right" }, { key: "credit", label: "Credit", width: 12, align: "right" }, { key: "balance", label: "Balance", width: 14, align: "right" }],
+    columns: [{ key: "date", label: "Date", width: 12 }, { key: "ref", label: "Reference", width: 14 }, { key: "type", label: "Type", width: 13 }, { key: "narration", label: "Note", width: 25 }, { key: "debit", label: kind === "customer" ? "Bill (+)" : "Paid (-)", width: 12, align: "right" }, { key: "credit", label: kind === "customer" ? "Paid (-)" : "Purchase (+)", width: 12, align: "right" }, { key: "balance", label: "Balance", width: 14, align: "right" }],
     rows: [
-      { date: formatDate(from), ref: "", type: "Opening", narration: "Balance brought forward", debit: "", credit: "", balance: fm(st.opening), __bold: "1" },
+      { date: formatDate(from), ref: "", type: "Old balance", narration: "Old balance", debit: "", credit: "", balance: fm(st.opening), __bold: "1" },
       ...st.lines.map((l) => ({ date: formatDate(l.date), ref: l.reference, type: l.type, narration: l.narration, debit: D(l.debit).gt(0) ? fm(l.debit) : "", credit: D(l.credit).gt(0) ? fm(l.credit) : "", balance: fm(l.balance) })),
     ],
-    totals: [{ label: "Total debit", value: PKR(st.totalDebit) }, { label: "Total credit", value: PKR(st.totalCredit) }, { label: `CLOSING BALANCE (${st.closingLabel})`, value: PKR(st.closing), highlight: true }],
-    notes: [kind === "customer" ? "Positive balance = amount receivable from customer; negative = advance held." : "Positive balance = amount payable to supplier; negative = advance paid."],
+    totals: [{ label: kind === "customer" ? "Total bills" : "Total paid", value: PKR(st.totalDebit) }, { label: kind === "customer" ? "Total paid" : "Total purchases", value: PKR(st.totalCredit) }, { label: `FINAL BALANCE (${st.closingLabel.toUpperCase()})`, value: PKR(st.closing), highlight: true }],
+    notes: [kind === "customer" ? "Balance = money the customer still has to pay you. A minus (-) balance means he paid in advance." : "Balance = money you still have to pay this supplier. A minus (-) balance means you paid in advance."],
   };
 }

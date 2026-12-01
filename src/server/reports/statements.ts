@@ -5,8 +5,8 @@ import { D, m, balanceLabel } from "@/lib/money";
 import { accountId } from "../accounting/ledger";
 
 const TYPE_LABEL: Record<string, string> = {
-  sale: "Sale", payment: "Payment", sale_return: "Sales return", purchase: "Purchase", purchase_return: "Purchase return", opening_balance: "Opening balance",
-  sale_reversal: "Sale voided", payment_reversal: "Payment voided", purchase_reversal: "Purchase voided", opening_balance_reversal: "Opening voided",
+  sale: "Bill", payment: "Payment", sale_return: "Sales return", purchase: "Purchase", purchase_return: "Purchase return", opening_balance: "Old balance",
+  sale_reversal: "Bill cancelled", payment_reversal: "Payment cancelled", purchase_reversal: "Purchase cancelled", opening_balance_reversal: "Old balance cancelled",
 };
 
 export type StatementLine = { date: string; reference: string; type: string; narration: string; debit: string; credit: string; balance: string; href: string | null };

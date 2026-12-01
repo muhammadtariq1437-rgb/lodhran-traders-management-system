@@ -34,18 +34,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <div className="space-y-4">
       <PageHeader title={product.name} crumbs={[{ href: "/products", label: "Medicines" }, { label: product.code }]}
         description={<span className="flex flex-wrap items-center gap-2">{product.code}<StatusBadge status={product.status} />{product.requiresConfiguration && <Badge tone="warning">Requires configuration</Badge>}{product.isDemo && <Badge>Fictional demo product</Badge>}</span>}
-        actions={manage && <VariantEditor productId={id} units={units} label="Add variant" />} />
-      {product.requiresConfiguration && <Alert tone="warning" title="Configuration required">This medicine has a confirmed name only. Add a variant with its real packaging, base unit, conversions and default sale rate before buying or selling it. Nothing is invented automatically.</Alert>}
+        actions={manage && <VariantEditor productId={id} units={units} label="Add packing" />} />
+      {product.requiresConfiguration && <Alert tone="warning" title="Rate needed">This medicine has a name only. Go to Medicines & rates and press Set rate before buying or selling it.</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <Card title="Details">
           {manage ? <ProductForm action={updateProductAction.bind(null, id)} isNew={false} values={{ name: product.name, categoryName: category?.name, manufacturerName: manufacturer?.name, brand: product.brand, description: product.description, status: product.status }} />
             : <p className="text-sm">{product.description}</p>}
         </Card>
-        <Card title="Variants" padded={false}>
-          {variants.length === 0 ? <p className="p-4 text-sm text-muted">No variants yet.</p> : (
+        <Card title="Packings" padded={false}>
+          {variants.length === 0 ? <p className="p-4 text-sm text-muted">No packing or rate yet.</p> : (
             <Table>
-              <thead><tr><th className="th">Variant / SKU</th><th className="th">Units</th><th className="th text-right">Sale rate</th>{canCost && <th className="th text-right">Purchase rate</th>}<th className="th text-right">Sellable</th><th className="th" /></tr></thead>
+              <thead><tr><th className="th">Packing / code</th><th className="th">Units</th><th className="th text-right">Sale rate</th>{canCost && <th className="th text-right">Purchase rate</th>}<th className="th text-right">Can sell</th><th className="th" /></tr></thead>
               <tbody>
                 {variants.map((v) => {
                   const vc = conv.filter((c) => c.variantId === v.id);
@@ -53,7 +53,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   return (
                     <tr key={v.id}>
                       <td className="td"><p className="font-medium">{v.name} {v.status !== "active" && <StatusBadge status={v.status} />}</p><p className="text-xs text-muted">{v.sku}{v.barcode ? ` · ${v.barcode}` : ""}{v.packagingSize ? ` · ${v.packagingSize}` : ""}</p></td>
-                      <td className="td text-xs">{unitName(v.baseUnitId)} (base){vc.map((c) => <div key={c.id}>{unitName(c.unitId)} = {Number(c.factor)} × {unitName(v.baseUnitId)}</div>)}</td>
+                      <td className="td text-xs">{unitName(v.baseUnitId)} (smallest unit){vc.map((c) => <div key={c.id}>{unitName(c.unitId)} = {Number(c.factor)} × {unitName(v.baseUnitId)}</div>)}</td>
                       <td className="td text-right">{v.defaultSaleRate ? <Money value={v.defaultSaleRate} /> : <Badge tone="warning">not set</Badge>}{v.minimumSaleRate && <p className="text-[11px] text-muted">min {Number(v.minimumSaleRate)}</p>}</td>
                       {canCost && <td className="td text-right">{v.defaultPurchaseRate ? <Money value={v.defaultPurchaseRate} /> : "—"}</td>}
                       <td className="td text-right"><Qty value={sellable} />{v.reorderLevel && sellable <= Number(v.reorderLevel) && <Badge tone="warning" className="ml-1">reorder</Badge>}</td>
@@ -68,9 +68,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       </div>
 
       <Card title="Batches" padded={false}>
-        {batches.length === 0 ? <p className="p-4 text-sm text-muted">No batches. Stock arrives through purchases or opening stock.</p> : (
+        {batches.length === 0 ? <p className="p-4 text-sm text-muted">No stock yet. Use Add stock (purchase) to add it.</p> : (
           <Table>
-            <thead><tr><th className="th">Batch</th><th className="th">Variant</th><th className="th">Supplier</th><th className="th">Expiry</th><th className="th text-right">Received</th><th className="th text-right">Available</th>{canCost && <th className="th text-right">Unit cost</th>}<th className="th text-right">Sale rate</th><th className="th">Status</th></tr></thead>
+            <thead><tr><th className="th">Batch</th><th className="th">Packing</th><th className="th">Supplier</th><th className="th">Expiry</th><th className="th text-right">Received</th><th className="th text-right">Available</th>{canCost && <th className="th text-right">Buying cost per unit</th>}<th className="th text-right">Sale rate</th><th className="th">Status</th></tr></thead>
             <tbody>
               {batches.map((b) => {
                 const expired = b.expiry_date && b.expiry_date < today;
@@ -91,18 +91,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       </Card>
 
       {s.permissions.has("inventory.adjust") && variants.length > 0 && (
-        <Card title="Record opening stock">
-          <p className="mb-3 text-sm text-muted">For stock already on the shelf before using this system. Posts to inventory against Opening Balance Equity at its actual known cost. Leave cost blank if unknown — it is flagged provisional and never invented.</p>
-          <ActionForm action={openingStockAction} submitLabel="Record opening stock" resetOnSuccess>
+        <Card title="Add stock already in shop">
+          <p className="mb-3 text-sm text-muted">For stock that was already in your shop before you started using this app. If you don't know the buying cost, leave it empty.</p>
+          <ActionForm action={openingStockAction} submitLabel="Add stock already in shop" resetOnSuccess>
             <div className="grid gap-3 md:grid-cols-4">
-              <Field label="Variant" required><select name="variantId" className="input" required>{variants.map((v) => <option key={v.id} value={v.id}>{v.name} ({unitName(v.baseUnitId)})</option>)}</select></Field>
+              <Field label="Packing" required><select name="variantId" className="input" required>{variants.map((v) => <option key={v.id} value={v.id}>{v.name} ({unitName(v.baseUnitId)})</option>)}</select></Field>
               <Field label="Batch number" required><Input name="batchNo" required /></Field>
-              <Field label="Quantity (base unit)" required><Input name="quantity" type="number" min="0.001" step="any" required /></Field>
-              <Field label="Unit cost (Rs)"><Input name="unitCost" type="number" min="0" step="0.0001" /></Field>
+              <Field label="Quantity (smallest unit)" required><Input name="quantity" type="number" min="0.001" step="any" required /></Field>
+              <Field label="Buying cost per unit (Rs)"><Input name="unitCost" type="number" min="0" step="0.0001" /></Field>
               <Field label="Expiry date"><Input name="expiryDate" type="date" min={today} /></Field>
-              <Field label="Mfg date"><Input name="mfgDate" type="date" max={today} /></Field>
+              <Field label="Made on"><Input name="mfgDate" type="date" max={today} /></Field>
               <Field label="Sale rate (Rs)"><Input name="saleRate" type="number" min="0" step="0.01" /></Field>
-              <Field label="As of date" required><Input name="date" type="date" defaultValue={today} max={today} required /></Field>
+              <Field label="Date" required><Input name="date" type="date" defaultValue={today} max={today} required /></Field>
             </div>
           </ActionForm>
         </Card>

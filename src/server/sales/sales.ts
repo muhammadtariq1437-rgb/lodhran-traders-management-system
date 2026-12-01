@@ -99,7 +99,7 @@ export async function postSale(ctx: Ctx, input: SaleInput, opts: { tx?: Tx; corr
       if (price.rate === null || !round2(l.rate).eq(round2(price.rate))) {
         priceSource = "override";
         if (!has(ctx, "sales.price_override")) throw new AppError(`${label}: you are not allowed to change the price (standard rate ${price.rate ? m(price.rate) : "not set"}).`, "FORBIDDEN");
-        if (!l.priceOverrideReason || l.priceOverrideReason.trim().length < 3) throw new AppError(`${label}: a reason is required for the price override.`);
+        if (!l.priceOverrideReason || l.priceOverrideReason.trim().length < 3) throw new AppError(`${label}: write why the rate is different.`);
       }
       if (vu.variant.minimumSaleRate && D(l.rate).lt(D(vu.variant.minimumSaleRate).mul(factor)) && !has(ctx, "sales.price_override")) {
         throw new AppError(`${label}: rate is below the minimum sale rate.`);
@@ -109,7 +109,7 @@ export async function postSale(ctx: Ctx, input: SaleInput, opts: { tx?: Tx; corr
       for (const a of l.allocations) {
         const baseQty = round3(D(a.quantity).mul(factor));
         if (a.batchId === null) {
-          if (!has(ctx, "sales.stock_override")) throw new AppError(`${label}: insufficient stock. Selling without stock requires the stock-override permission.`, "FORBIDDEN");
+          if (!has(ctx, "sales.stock_override")) throw new AppError(`${label}: not enough stock. Only the owner or manager can sell without stock.`, "FORBIDDEN");
           stockOverride = true;
           allocs.push({ batch: null, baseQty, override: true });
           continue;
@@ -124,7 +124,7 @@ export async function postSale(ctx: Ctx, input: SaleInput, opts: { tx?: Tx; corr
         const available = D(b.availableQty).minus(already);
         let override = false;
         if (baseQty.gt(available)) {
-          if (!has(ctx, "sales.stock_override")) throw new AppError(`${label}: batch ${b.batchNo} has only ${available.toString()} available.`, "INSUFFICIENT_STOCK");
+          if (!has(ctx, "sales.stock_override")) throw new AppError(`${label}: batch ${b.batchNo} has only ${available.toString()} left.`, "INSUFFICIENT_STOCK");
           override = true;
           stockOverride = true;
         }
@@ -140,7 +140,7 @@ export async function postSale(ctx: Ctx, input: SaleInput, opts: { tx?: Tx; corr
       lines: data.lines.map((l) => ({ quantity: l.quantity, rate: l.rate, discount: l.discount })),
       invoiceDiscount: data.invoiceDiscount, taxPercent: data.taxPercent, paid: data.payment?.amount ?? 0, previousBalance: previousBalance.toString(),
     });
-    if (calc.paid.gt(calc.total)) throw new AppError("Payment received is more than the invoice total. Record the extra as a separate advance receipt.");
+    if (calc.paid.gt(calc.total)) throw new AppError("Money received is more than the bill total. Save the extra as a separate payment.");
     if (data.saleType === "cash" && !calc.paid.eq(calc.total)) throw new AppError("A cash sale must be paid in full.");
     if (data.saleType === "credit" && !calc.paid.isZero()) throw new AppError("A credit sale has no immediate payment. Choose 'partial' instead.");
     if (data.saleType === "partial" && (calc.paid.isZero() || calc.paid.eq(calc.total))) throw new AppError("A partial sale needs a payment greater than zero and less than the total.");
@@ -205,7 +205,7 @@ export async function postSale(ctx: Ctx, input: SaleInput, opts: { tx?: Tx; corr
     const je = await postJournal(tx, ctx, {
       date: data.date, sourceType: "sale", sourceId: sale.id, memo: `Sale ${number} — ${customer.name}`,
       lines: [
-        { key: "AR", debit: calc.total, partyType: "customer", partyId: customer.id, memo: `Invoice ${number}` },
+        { key: "AR", debit: calc.total, partyType: "customer", partyId: customer.id, memo: `Bill ${number}` },
         { key: "SALES_DISCOUNTS", debit: discounts },
         { key: "SALES", credit: calc.grossTotal },
         { key: "TAX_PAYABLE", credit: calc.tax },
@@ -290,10 +290,10 @@ export async function postSaleReturn(ctx: Ctx, input: z.input<typeof saleReturnS
   return db.transaction(async (tx) => {
     const settings = await getSettings(tx, ctx.organizationId);
     const lockedSale = await tx.execute<{ id: string }>(sql`select id from sales where id = ${data.saleId} and organization_id = ${ctx.organizationId} for update`);
-    if (!lockedSale[0]) throw new NotFoundError("Invoice not found.");
+    if (!lockedSale[0]) throw new NotFoundError("Bill not found.");
     const sale = (await tx.query.sales.findFirst({ where: eq(schema.sales.id, data.saleId) }))!;
-    if (sale.status !== "posted") throw new AppError("Only posted invoices can be returned.");
-    if (data.date < sale.date) throw new AppError("Return date cannot be before the invoice date.");
+    if (sale.status !== "posted") throw new AppError("Only saved bills can be returned.");
+    if (data.date < sale.date) throw new AppError("Return date cannot be before the bill date.");
     await tx.execute(sql`select id from customers where id = ${sale.customerId} for update`);
     const sLines = await tx.select().from(schema.saleLines).where(eq(schema.saleLines.saleId, sale.id));
     const allocs = await tx.select().from(schema.saleAllocations).where(sql`${schema.saleAllocations.saleLineId} in (select id from sale_lines where sale_id = ${sale.id})`);
@@ -311,8 +311,8 @@ export async function postSaleReturn(ctx: Ctx, input: z.input<typeof saleReturnS
     let gross = D(0), disc = D(0), tax = D(0), total = D(0), cogsBack = D(0), lossValue = D(0);
     for (const l of lines) {
       const a = allocs.find((x) => x.id === l.allocationId);
-      if (!a) throw new AppError("Return line does not belong to this invoice.");
-      if (a.isOverride && !a.batchId) throw new AppError("This line was sold without stock and has not been reconciled yet. Reconcile the stock exception first.");
+      if (!a) throw new AppError("This medicine is not on this bill.");
+      if (a.isOverride && !a.batchId) throw new AppError("This medicine was sold without stock and is not fixed yet. Fix it on the Sold without stock page first.");
       const sl = sLines.find((x) => x.id === a.saleLineId)!;
       const qty = round3(l.quantity);
       const already = priorMap.get(a.id) ?? D(0);
@@ -345,7 +345,7 @@ export async function postSaleReturn(ctx: Ctx, input: z.input<typeof saleReturnS
         await tx.update(schema.batches).set({ receivedQty: sql`${schema.batches.receivedQty} + ${q(qty)}` }).where(eq(schema.batches.id, qb.id));
         targetBatchId = qb.id;
       } else if (b && b.status !== "active" && b.status !== "quarantined") {
-        throw new AppError(`Batch ${b.batchNo} is ${b.status}; choose 'quarantined' or 'damaged' disposition.`);
+        throw new AppError(`Batch ${b.batchNo} is ${b.status}; choose "on hold" or "damaged".`);
       }
       const [rl] = await tx.insert(schema.saleReturnLines).values({
         returnId: ret.id, saleLineId: sl.id, allocationId: a.id, batchId: targetBatchId, variantId: sl.variantId, baseQuantity: q(qty), gross: m(lGross),

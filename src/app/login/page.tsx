@@ -14,8 +14,8 @@ export default async function LoginPage() {
         <div className="absolute -bottom-32 -left-16 size-96 rounded-full bg-accent/25 blur-3xl" aria-hidden />
         <img src="/brand/logo-horizontal-dark.svg" alt="Lodhran Traders — Dealers in All Kinds of Poultry Medicines" className="relative w-[380px]" />
         <div className="relative max-w-md">
-          <p className="text-3xl font-bold leading-tight">Sales, stock, batches and ledgers — in one trusted place.</p>
-          <p className="mt-3 text-sm text-soft/80">Manual batch selection with expiry safety, accurate double-entry balances and branded invoices you can share on WhatsApp.</p>
+          <p className="text-3xl font-bold leading-tight">Bills, stock and customer accounts — all in one place.</p>
+          <p className="mt-3 text-sm text-soft/80">Make bills, track stock and expiry, see customer balances and send bills on WhatsApp.</p>
         </div>
         <p className="relative text-xs text-soft/60">Dr M Faheem · 0304-4294952 · 0340-8883009</p>
       </div>

@@ -12,8 +12,8 @@ import { postOpeningBalanceTx } from "./finance/accounts";
 export const IMPORT_KINDS = {
   customers: { label: "Customers", headers: ["name", "farm_name", "phone", "whatsapp", "city", "address", "payment_terms_days", "credit_limit", "opening_balance", "opening_date"] },
   suppliers: { label: "Suppliers", headers: ["name", "contact_person", "phone", "whatsapp", "city", "address", "payment_terms_days", "opening_balance", "opening_date"] },
-  products: { label: "Medicines & variants", headers: ["product_name", "category", "manufacturer", "variant_name", "sku", "barcode", "base_unit_code", "packaging_size", "default_purchase_rate", "default_sale_rate", "minimum_sale_rate", "reorder_level"] },
-  opening_stock: { label: "Opening stock", headers: ["sku", "batch_no", "quantity", "unit_cost", "sale_rate", "expiry_date", "mfg_date", "as_of_date"] },
+  products: { label: "Medicines & packings", headers: ["product_name", "category", "manufacturer", "variant_name", "sku", "barcode", "base_unit_code", "packaging_size", "default_purchase_rate", "default_sale_rate", "minimum_sale_rate", "reorder_level"] },
+  opening_stock: { label: "Stock already in shop", headers: ["sku", "batch_no", "quantity", "unit_cost", "sale_rate", "expiry_date", "mfg_date", "as_of_date"] },
 } as const;
 export type ImportKind = keyof typeof IMPORT_KINDS;
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { say, sayAction } from "@/lib/words";
 import { sql } from "drizzle-orm";
 import { Receipt, ShoppingCart } from "lucide-react";
 import { db } from "@/db";
@@ -8,7 +9,7 @@ import { paging, likePattern, isUuid } from "@/lib/paging";
 import { Badge, ButtonLink, EmptyState, Money, PageHeader, Pagination, StatusBadge, Table } from "@/components/ui";
 import { FilterBar } from "@/components/client/filter-bar";
 
-export const metadata = { title: "Sales invoices" };
+export const metadata = { title: "Bills" };
 
 export default async function SalesList({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const s = await requireUser("sales.view");
@@ -35,22 +36,22 @@ export default async function SalesList({ searchParams }: { searchParams: Promis
       <PageHeader title="Bills" crumbs={[{ label: "Bills" }]} description="Every bill you made. Click a bill number to print it or send it on WhatsApp."
         actions={s.permissions.has("sales.create") && <ButtonLink href="/pos"><ShoppingCart className="size-4" />New bill</ButtonLink>} />
       <div className="card overflow-hidden">
-        <FilterBar period placeholder="Invoice no., customer…" exportHref="/api/export/sales" pdfHref="/api/pdf/report/sales"
-          selects={[{ name: "status", label: "Status", options: [{ value: "posted", label: "Posted" }, { value: "voided", label: "Voided" }, { value: "corrected", label: "Corrected" }] },
-            { name: "type", label: "Type", options: [{ value: "cash", label: "Cash" }, { value: "credit", label: "Credit" }, { value: "partial", label: "Partial" }] }]} />
+        <FilterBar period placeholder="Bill no., customer…" exportHref="/api/export/sales" pdfHref="/api/pdf/report/sales"
+          selects={[{ name: "status", label: "Status", options: [{ value: "posted", label: "Saved" }, { value: "voided", label: "Cancelled" }, { value: "corrected", label: "Corrected" }] },
+            { name: "type", label: "Type", options: [{ value: "cash", label: "Cash" }, { value: "credit", label: "Credit" }, { value: "partial", label: "Part paid" }] }]} />
         <div className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line bg-slate-50/60 px-4 py-2 text-sm">
-          <span>{tot.n} invoices</span><span>Total <Money value={tot.total} className="font-semibold" /></span><span>Received at sale <Money value={tot.paid} className="font-semibold" /></span>
+          <span>{tot.n} invoices</span><span>Total <Money value={tot.total} className="font-semibold" /></span><span>Paid at time of bill <Money value={tot.paid} className="font-semibold" /></span>
         </div>
-        {rows.length === 0 ? <EmptyState icon={<Receipt className="size-5" />} title="No invoices match these filters" description="Change the period or search, or post a new sale." /> : (
+        {rows.length === 0 ? <EmptyState icon={<Receipt className="size-5" />} title="No bills match these filters" description="Change the period or search, or post a new sale." /> : (
           <Table>
-            <thead><tr><th className="th">Invoice</th><th className="th">Date</th><th className="th">Customer</th><th className="th">Type</th><th className="th text-right">Total</th><th className="th text-right">Paid at sale</th><th className="th text-right">Outstanding</th><th className="th">Status</th></tr></thead>
+            <thead><tr><th className="th">Bill</th><th className="th">Date</th><th className="th">Customer</th><th className="th">Type</th><th className="th text-right">Total</th><th className="th text-right">Paid at time of bill</th><th className="th text-right">Unpaid</th><th className="th">Status</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="td"><Link className="link" href={`/sales/${r.id}`}>{r.number}</Link>{r.has_stock_override && <Badge tone="warning" className="ml-1.5">override</Badge>}{r.has_provisional_cost && s.permissions.has("costs.view") && <Badge tone="warning" className="ml-1.5">provisional cost</Badge>}</td>
+                  <td className="td"><Link className="link" href={`/sales/${r.id}`}>{r.number}</Link>{r.has_stock_override && <Badge tone="warning" className="ml-1.5">sold without stock</Badge>}{r.has_provisional_cost && s.permissions.has("costs.view") && <Badge tone="warning" className="ml-1.5">cost not known</Badge>}</td>
                   <td className="td num whitespace-nowrap">{formatDate(r.date)}</td>
                   <td className="td"><Link className="hover:text-primary" href={`/customers/${r.customer_id}`}>{r.customer}</Link></td>
-                  <td className="td capitalize">{r.sale_type}</td>
+                  <td className="td capitalize">{say(r.sale_type)}</td>
                   <td className="td text-right"><Money value={r.total} /></td>
                   <td className="td text-right"><Money value={r.paid} /></td>
                   <td className="td text-right"><Money value={r.outstanding} colored /></td>

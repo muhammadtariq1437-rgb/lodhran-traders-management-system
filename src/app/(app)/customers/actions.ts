@@ -23,7 +23,7 @@ export async function openingAction(kind: "customer" | "supplier", id: string, f
     if (!amount) throw new AppError("Enter an amount.");
     await postPartyOpening(ctx, kind, id, amount, String(o.date));
     return { id };
-  }, "Opening balance posted against Opening Balance Equity.");
+  }, "Old balance saved.");
 }
 export async function setCustomerPriceAction(fd: FormData) {
   return runAction(["products.manage"], async (ctx) => { await setCustomerPrice(ctx, formToObject(fd) as never); return {}; }, "Customer price saved.");

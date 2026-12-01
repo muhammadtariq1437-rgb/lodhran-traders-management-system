@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   if (isUuid(sp.correct)) {
     if (!s.permissions.has("purchases.correct")) blocked = "You do not have permission to correct purchases.";
     const p = await db.query.purchases.findFirst({ where: and(eq(schema.purchases.id, sp.correct), eq(schema.purchases.organizationId, s.organizationId)) });
-    if (!p || p.status !== "posted") blocked = "Only posted purchases can be corrected.";
+    if (!p || p.status !== "posted") blocked = "Only saved purchases can be corrected.";
     else if (!blocked) {
       const sup = await db.query.suppliers.findFirst({ where: eq(schema.suppliers.id, p.supplierId) });
       const lines = (await db.select().from(schema.purchaseLines).where(eq(schema.purchaseLines.purchaseId, p.id))).sort((a, b) => a.lineNo - b.lineNo);

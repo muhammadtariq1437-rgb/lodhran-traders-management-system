@@ -67,10 +67,10 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
 
   const effPaid = paymentType === "cash" ? calc.total : paymentType === "credit" ? D(0) : D(Number(paid) || 0);
   const issues: string[] = [];
-  if (!supplierId) issues.push("Select a supplier.");
+  if (!supplierId) issues.push("Choose the supplier.");
   if (!lines.some((l) => l.variantId)) issues.push("Add at least one medicine.");
-  lines.forEach((l, i) => { if (l.variantId && (!l.batchNo.trim() || !(Number(l.quantity) > 0))) issues.push(`Line ${i + 1}: batch number and quantity are required.`); if (l.expiryDate && l.expiryDate <= date) issues.push(`Line ${i + 1}: expiry must be after the purchase date.`); });
-  if (paymentType === "partial" && (effPaid.lte(0) || effPaid.gte(calc.total))) issues.push("Partial payment must be more than zero and less than the total.");
+  lines.forEach((l, i) => { if (l.variantId && (!l.batchNo.trim() || !(Number(l.quantity) > 0))) issues.push(`Medicine ${i + 1}: batch number and quantity are required.`); if (l.expiryDate && l.expiryDate <= date) issues.push(`Line ${i + 1}: expiry must be after the purchase date.`); });
+  if (paymentType === "partial" && (effPaid.lte(0) || effPaid.gte(calc.total))) issues.push("Part payment must be more than zero and less than the total.");
   if (correction && reason.trim().length < 3) issues.push("Give a reason for this correction.");
 
   function submit() {
@@ -106,8 +106,8 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
         <section className="card grid gap-3 p-4 md:grid-cols-4">
           <Field label="Supplier" required className="md:col-span-2"><Combobox value={supplierId} selectedLabel={supplierLabel} search={searchSuppliers} onChange={async (v, o) => { setSupplierId(v); setSupplierLabel(o?.label ?? ""); if (v) { const s = await partySummary("supplier", v); setBalance(s?.balance ?? null); } }} /></Field>
           <Field label="Purchase date" required><Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Supplier invoice no."><Input value={invNo} onChange={(e) => setInvNo(e.target.value)} /></Field>
-          {balance !== null && <p className="text-sm md:col-span-4">Current payable to this supplier: <strong className="num">{formatMoney(balance)}</strong></p>}
+          <Field label="Supplier's bill no."><Input value={invNo} onChange={(e) => setInvNo(e.target.value)} /></Field>
+          {balance !== null && <p className="text-sm md:col-span-4">Old balance to pay this supplier: <strong className="num">{formatMoney(balance)}</strong></p>}
         </section>
         <section className="card">
           <header className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-sm font-semibold">Medicines received</h2><Button size="sm" variant="secondary" type="button" onClick={() => setLines((l) => [...l, blank()])}><Plus className="size-4" />Add another medicine</Button></header>
@@ -128,7 +128,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
                     <Field label="Unit"><Select value={l.unitId} disabled={!l.detail} onChange={(e) => upd(l.key, { unitId: e.target.value })}>{l.detail?.units.filter((u) => u.forPurchase).map((u) => <option key={u.unitId} value={u.unitId}>{u.name}{u.factor !== "1" ? ` (×${Number(u.factor)})` : ""}</option>)}</Select></Field>
                     <Field label="Quantity"><Input type="number" min="0" step={unit?.allowsFraction ? "any" : "1"} value={l.quantity} onChange={(e) => upd(l.key, { quantity: e.target.value })} /></Field>
                     <Field label="Buying rate (Rs)"><Input type="number" min="0" step="0.01" value={l.rate} onChange={(e) => upd(l.key, { rate: e.target.value })} /></Field>
-                    <div className="flex items-end justify-between gap-2 md:justify-end"><div className="pb-2 text-right"><p className="text-[11px] text-muted">Net</p><p className="num whitespace-nowrap text-sm font-bold">{formatMoney(net)}</p></div>
+                    <div className="flex items-end justify-between gap-2 md:justify-end"><div className="pb-2 text-right"><p className="text-[11px] text-muted">Final</p><p className="num whitespace-nowrap text-sm font-bold">{formatMoney(net)}</p></div>
                       {lines.length > 1 && <Button type="button" variant="ghost" size="sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="size-4 text-danger" /></Button>}</div>
                   </div>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -150,14 +150,14 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
         <details className="card space-y-2.5 p-4" open={Number(invoiceDiscount) > 0 || Number(tax) > 0 || Number(freight) > 0 || undefined}>
           <summary className="cursor-pointer text-sm font-semibold text-primary">Discount, tax or freight (optional)</summary>
           <div className="mt-2.5 space-y-2.5">
-          <Field label="Invoice discount (Rs)"><Input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></Field>
+          <Field label="Discount on whole bill (Rs)"><Input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></Field>
           {taxEnabled && <Field label="Tax on purchase (Rs)" hint="Added to stock cost."><Input type="number" min="0" step="0.01" value={tax} onChange={(e) => setTax(e.target.value)} /></Field>}
           <Field label="Freight / bilty (Rs)"><Input type="number" min="0" step="0.01" value={freight} onChange={(e) => setFreight(e.target.value)} /></Field>
           {calc.freight.gt(0) && (
             <div className="space-y-2 rounded-lg bg-slate-50 p-2.5 text-sm">
               <fieldset><legend className="label">Treat freight as</legend>
-                <label className="flex items-center gap-2"><input type="radio" checked={freightTreatment === "capitalize"} onChange={() => setFreightTreatment("capitalize")} />Stock cost (allocated by line value)</label>
-                <label className="flex items-center gap-2"><input type="radio" checked={freightTreatment === "expense"} onChange={() => setFreightTreatment("expense")} />Operating expense (Bilty / Freight)</label>
+                <label className="flex items-center gap-2"><input type="radio" checked={freightTreatment === "capitalize"} onChange={() => setFreightTreatment("capitalize")} />Add to buying cost of the medicines</label>
+                <label className="flex items-center gap-2"><input type="radio" checked={freightTreatment === "expense"} onChange={() => setFreightTreatment("expense")} />Shop expense (Bilty / Freight)</label>
               </fieldset>
               <label className="flex items-center gap-2"><input type="checkbox" checked={freightOnBill} onChange={(e) => setFreightOnBill(e.target.checked)} />Included in supplier&apos;s bill</label>
               {!freightOnBill && <Field label="Freight paid from"><Select value={freightAccountId} onChange={(e) => setFreightAccountId(e.target.value)}>{accounts.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</Select></Field>}
@@ -169,7 +169,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
         <section className="card space-y-2.5 p-4">
           <h2 className="text-sm font-semibold">Did you pay the supplier?</h2>
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Payment type">
-            {(["cash", "credit", "partial"] as const).map((t) => <button key={t} type="button" role="radio" aria-checked={paymentType === t} onClick={() => setPaymentType(t)} className={`rounded-md py-1.5 text-sm font-semibold capitalize ${paymentType === t ? "bg-white text-primary shadow-sm" : "text-slate-600"}`}>{t}</button>)}
+            {(["cash", "credit", "partial"] as const).map((t) => <button key={t} type="button" role="radio" aria-checked={paymentType === t} onClick={() => setPaymentType(t)} className={`rounded-md py-1.5 text-sm font-semibold ${paymentType === t ? "bg-white text-primary shadow-sm" : "text-slate-600"}`}>{({ cash: "Cash", credit: "Credit", partial: "Part paid" } as const)[t]}</button>)}
           </div>
           {paymentType !== "credit" && (<>
             <Field label="Amount paid now"><Input type="number" min="0" step="0.01" value={paymentType === "cash" ? calc.total.toFixed(2) : paid} readOnly={paymentType === "cash"} onChange={(e) => setPaid(e.target.value)} /></Field>
@@ -181,7 +181,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
           </>)}
           <dl className="num space-y-1 border-t border-line pt-2 text-sm">
             <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatMoney(calc.subtotal)}</dd></div>
-            <div className="flex justify-between font-bold"><dt>Payable to supplier</dt><dd>{formatMoney(calc.total)}</dd></div>
+            <div className="flex justify-between font-bold"><dt>Total to pay supplier</dt><dd>{formatMoney(calc.total)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Paid now</dt><dd>{formatMoney(effPaid)}</dd></div>
             <div className="flex justify-between rounded-lg bg-navy px-3 py-2 font-bold text-white"><dt>Still owed to supplier</dt><dd>{formatMoney(calc.total.minus(effPaid))}</dd></div>
           </dl>

@@ -46,7 +46,7 @@ export async function moveStock(tx: DbOrTx, ctx: Ctx, mv: {
 
 export async function variantWithUnits(tx: DbOrTx, organizationId: string, variantId: string) {
   const v = await tx.query.productVariants.findFirst({ where: and(eq(schema.productVariants.id, variantId), eq(schema.productVariants.organizationId, organizationId)) });
-  if (!v) throw new NotFoundError("Product variant not found.");
+  if (!v) throw new NotFoundError("Medicine not found.");
   const unitsRows = await tx.select().from(schema.variantUnits).where(eq(schema.variantUnits.variantId, variantId));
   const product = await tx.query.products.findFirst({ where: eq(schema.products.id, v.productId) });
   return { variant: v, product: product!, units: unitsRows };
@@ -56,7 +56,7 @@ export async function variantWithUnits(tx: DbOrTx, organizationId: string, varia
 export function factorFor(units: (typeof schema.variantUnits.$inferSelect)[], baseUnitId: string, unitId: string, purpose: "sale" | "purchase") {
   if (unitId === baseUnitId) return D(1);
   const u = units.find((x) => x.unitId === unitId);
-  if (!u) throw new AppError("The selected unit has no conversion configured for this product. Configure it under Products first.");
+  if (!u) throw new AppError("This unit is not set up for this medicine. Set it up on the medicine page first.");
   if (purpose === "sale" && !u.forSale) throw new AppError("This unit is not enabled for sales on this product.");
   if (purpose === "purchase" && !u.forPurchase) throw new AppError("This unit is not enabled for purchases on this product.");
   return D(u.factor);
@@ -97,7 +97,7 @@ export async function postAdjustment(ctx: Ctx, input: z.input<typeof adjustmentS
         if (b.status !== "active") throw new AppError(`Batch ${b.batchNo} is not active.`);
         await tx.update(schema.batches).set({ status: "quarantined", updatedAt: new Date() }).where(eq(schema.batches.id, b.id));
       } else if (data.type === "release") {
-        if (b.status !== "quarantined") throw new AppError(`Batch ${b.batchNo} is not quarantined.`);
+        if (b.status !== "quarantined") throw new AppError(`Batch ${b.batchNo} is not on hold.`);
         if (isExpired(b, data.date)) throw new AppError(`Batch ${b.batchNo} is expired and cannot be released for sale. Dispose of it or return it to the supplier.`);
         await tx.update(schema.batches).set({ status: "active", updatedAt: new Date() }).where(eq(schema.batches.id, b.id));
       }
@@ -162,14 +162,14 @@ export async function reconcileException(ctx: Ctx, input: z.input<typeof reconci
     const rows = await tx.execute<{ id: string }>(sql`select id from stock_exceptions where id = ${data.exceptionId} and organization_id = ${ctx.organizationId} for update`);
     if (!rows[0]) throw new NotFoundError();
     const ex = (await tx.query.stockExceptions.findFirst({ where: eq(schema.stockExceptions.id, data.exceptionId) }))!;
-    if (ex.status !== "open") throw new AppError("This exception is already reconciled.");
+    if (ex.status !== "open") throw new AppError("This is already fixed.");
     if (ex.batchId) {
       const b = (await lockBatches(tx, ctx.organizationId, [ex.batchId])).get(ex.batchId)!;
       if (D(b.availableQty).lt(0)) throw new AppError(`Batch ${b.batchNo} is still negative (${b.availableQty}). Receive or count stock into it first.`);
     } else {
       if (!data.batchId) throw new AppError("Select the batch the oversold quantity was actually taken from.");
       const b = (await lockBatches(tx, ctx.organizationId, [data.batchId])).get(data.batchId)!;
-      if (b.variantId !== ex.variantId) throw new AppError("Batch belongs to a different product variant.");
+      if (b.variantId !== ex.variantId) throw new AppError("This batch is for a different medicine.");
       if (D(b.availableQty).lt(D(ex.quantity))) throw new AppError(`Batch ${b.batchNo} only has ${b.availableQty} available.`);
       await moveStock(tx, ctx, {
         variantId: b.variantId, batchId: b.id, date: data.date, type: "reconciliation", quantity: D(ex.quantity).neg(), unitCost: b.unitCost,

@@ -16,7 +16,7 @@ export default async function Page() {
     select u.id, u.name, u.username, u.email, u.role_id, r.name role, u.active, u.last_login_at, u.must_change_password from users u join roles r on r.id=u.role_id where u.organization_id=${s.organizationId} order by u.name`);
   return (
     <div className="space-y-4">
-      <PageHeader title="Users & roles" crumbs={[{ label: "Administration" }, { label: "Users & roles" }]} description="No public registration. The owner creates accounts and shares temporary passwords privately; users must change them at first sign-in." />
+      <PageHeader title="Users & roles" crumbs={[{ label: "Administration" }, { label: "Users & roles" }]} description="Only the owner can add users. Give each user a temporary password; they must change it when they first log in." />
       <Card title="Users" padded={false}>
         <Table>
           <thead><tr><th className="th">Name</th><th className="th">Username</th><th className="th">Role</th><th className="th">Last login</th><th className="th">Status</th><th className="th">Edit</th></tr></thead>

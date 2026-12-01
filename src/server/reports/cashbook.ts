@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { NotFoundError } from "@/lib/errors";
 import { D, m } from "@/lib/money";
 
-const LABEL: Record<string, string> = { sale: "Sale", payment: "Payment", expense: "Expense", transfer: "Transfer", equity: "Capital / drawing", opening_balance: "Opening balance", purchase: "Purchase (freight)", sale_return: "Sales return" };
+const LABEL: Record<string, string> = { sale: "Sale", payment: "Payment", expense: "Expense", transfer: "Transfer", equity: "Owner money in / out", opening_balance: "Old balance", purchase: "Purchase (freight)", sale_return: "Sales return" };
 
 /** Cash book / bank history for one money account, built from its ledger account. */
 export async function cashBook(organizationId: string, moneyAccountId: string, from: string, to: string) {

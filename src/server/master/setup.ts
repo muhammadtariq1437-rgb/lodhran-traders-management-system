@@ -26,7 +26,7 @@ export async function setupOrganization(tx: Tx, opts: { name?: string; demo?: bo
   }
   let expCode = 6000;
   for (const c of DEFAULT_EXPENSE_CATEGORIES) {
-    const [la] = await tx.insert(schema.ledgerAccounts).values({ organizationId: org.id, code: String(expCode), name: `${c.name} Expense`, type: "expense" }).returning();
+    const [la] = await tx.insert(schema.ledgerAccounts).values({ organizationId: org.id, code: String(expCode), name: `${c.name} (expense)`, type: "expense" }).returning();
     expCode += 10;
     await tx.insert(schema.expenseCategories).values({ organizationId: org.id, name: c.name, ledgerAccountId: la.id, isFreight: !!c.isFreight });
   }

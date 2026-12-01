@@ -59,7 +59,7 @@ export const formatQty = (v: Num) => qtyFmt.format(round3(v).toNumber());
 /** Describe a party balance in words: receivable / advance / payable. */
 export function balanceLabel(v: Num, party: "customer" | "supplier") {
   const d = round2(v);
-  if (d.isZero()) return "Settled";
-  if (party === "customer") return d.gt(0) ? "Receivable" : "Advance";
-  return d.gt(0) ? "Payable" : "Advance paid";
+  if (d.isZero()) return "Fully paid";
+  if (party === "customer") return d.gt(0) ? "To receive" : "Paid in advance";
+  return d.gt(0) ? "To pay" : "Paid in advance";
 }

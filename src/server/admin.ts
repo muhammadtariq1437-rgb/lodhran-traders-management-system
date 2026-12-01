@@ -41,7 +41,7 @@ export async function saveLookup(ctx: Ctx, kind: "unit" | "expense_category" | "
       await tx.insert(schema.paymentMethods).values({ organizationId: ctx.organizationId, code: name.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 30), name });
     } else {
       const [{ n }] = await tx.execute<{ n: number }>(sql`select coalesce(max(code::int),6000)+10 n from ledger_accounts where organization_id=${ctx.organizationId} and type='expense' and system_key is null and code ~ '^[0-9]+$' and code::int between 6000 and 6980`);
-      const [la] = await tx.insert(schema.ledgerAccounts).values({ organizationId: ctx.organizationId, code: String(n), name: `${name} Expense`, type: "expense" }).returning();
+      const [la] = await tx.insert(schema.ledgerAccounts).values({ organizationId: ctx.organizationId, code: String(n), name: `${name} (expense)`, type: "expense" }).returning();
       await tx.insert(schema.expenseCategories).values({ organizationId: ctx.organizationId, name, ledgerAccountId: la.id });
     }
     await audit(tx, ctx, { action: `${kind}_created`, entity: kind, newValues: input });

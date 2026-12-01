@@ -26,7 +26,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted">{d.counts.customers} customers · {d.counts.suppliers} suppliers · balances include opening balances</p>
+          <p className="text-sm text-muted">{d.counts.customers} customers · {d.counts.suppliers} suppliers · balances include old balances</p>
         </div>
       </div>
 
@@ -55,30 +55,30 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link href={`/sales?period=today`} className="border-white/10 p-4 hover:bg-white/5 xl:border-r">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-soft/70">Sales today</p>
           <p className="num mt-1 text-xl font-bold">{formatMoney(d.todayRow.sales)}</p>
-          <p className="mt-1 text-xs text-soft/70">{d.todayRow.sales_n} invoices · {d.todayRow.customers_n} customers</p>
+          <p className="mt-1 text-xs text-soft/70">{d.todayRow.sales_n} bills · {d.todayRow.customers_n} customers</p>
         </Link>
         <Link href={`/payments?period=today&kind=receipt`} className="border-white/10 p-4 hover:bg-white/5 sm:border-r">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-soft/70">Collected today</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-soft/70">Money received today</p>
           <p className="num mt-1 text-xl font-bold">{formatMoney(d.todayRow.coll)}</p>
-          <p className="mt-1 text-xs text-soft/70">{d.todayRow.coll_n} receipts · purchases {formatMoney(d.todayRow.purch)}</p>
+          <p className="mt-1 text-xs text-soft/70">{d.todayRow.coll_n} payments · bought today {formatMoney(d.todayRow.purch)}</p>
         </Link>
         <div className="p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-soft/70">Movement in dues today</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-soft/70">Customer dues change today</p>
           <p className="num mt-1 flex items-center gap-1 text-xl font-bold">
             {D(d.todayRow.dues).gt(0) ? <ArrowUpRight className="size-5 text-amber-300" /> : D(d.todayRow.dues).lt(0) ? <ArrowDownLeft className="size-5 text-green-300" /> : null}
             {formatMoney(d.todayRow.dues, { sign: true })}
           </p>
-          <p className="mt-1 text-xs text-soft/70">Change in customer receivables</p>
+          <p className="mt-1 text-xs text-soft/70">How much customer dues went up or down</p>
         </div>
       </section>
 
       {/* Position */}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Balances">
-        <Stat label="Customers owe you" value={<Money value={d.balances.receivable} />} sub={`${d.balances.debtors} customers · advances held ${formatMoney(d.balances.cust_adv)}`} href="/reports/receivables" />
-        <Stat label="You owe suppliers" value={<Money value={d.balances.payable} className="text-warning" />} sub={`${d.balances.creditors} suppliers · advances paid ${formatMoney(d.balances.supp_adv)}`} href="/reports/payables" tone="warning" />
-        <Stat label="Net receivable position" value={<Money value={d.netPosition} />} sub="What customers owe you minus what you owe suppliers — not profit" />
-        <Stat label={`Sales · ${periodLabel}`} value={<Money value={d.period.sales} />} sub={`${d.period.sales_n} invoices · collections ${formatMoney(d.period.coll)}`} href={`/sales?period=${p.key}`} />
-        <Stat label="Stock sale value" value={<Money value={d.stock.saleValue} />} sub={canCost && "cost" in d.stock ? `At cost ${formatMoney(d.stock.cost)} · ${d.stock.sellableBatches} sellable batches` : `${d.stock.sellableBatches} sellable batches`} href="/inventory" />
+        <Stat label="To receive from customers" value={<Money value={d.balances.receivable} />} sub={`${d.balances.debtors} customers · paid you in advance ${formatMoney(d.balances.cust_adv)}`} href="/reports/receivables" />
+        <Stat label="To pay to suppliers" value={<Money value={d.balances.payable} className="text-warning" />} sub={`${d.balances.creditors} suppliers · you paid in advance ${formatMoney(d.balances.supp_adv)}`} href="/reports/payables" tone="warning" />
+        <Stat label="To receive minus to pay" value={<Money value={d.netPosition} />} sub="Money to receive minus money to pay. This is not profit." />
+        <Stat label={`Sales · ${periodLabel}`} value={<Money value={d.period.sales} />} sub={`${d.period.sales_n} bills · money received ${formatMoney(d.period.coll)}`} href={`/sales?period=${p.key}`} />
+        <Stat label="Stock value (at sale rate)" value={<Money value={d.stock.saleValue} />} sub={canCost && "cost" in d.stock ? `Buying cost ${formatMoney(d.stock.cost)} · ${d.stock.sellableBatches} batches to sell` : `${d.stock.sellableBatches} batches to sell`} href="/inventory" />
       </section>
 
       <div className="card overflow-hidden">
@@ -88,8 +88,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Stat label={`Expenses · ${periodLabel}`} value={<Money value={d.period.expenses} />} href={`/expenses?period=${p.key}`} />
           {canProfit && d.monthProfit ? (
             <>
-              <Stat label="Gross profit · this month" value={<Money value={d.monthProfit.gross} />} sub={`Net sales ${formatMoney(d.monthProfit.sales)} − cost of medicines sold ${formatMoney(D(d.monthProfit.sales).minus(d.monthProfit.gross))}`} icon={<TrendingUp className="size-4" />} tone="success" href="/profit-loss" />
-              <Stat label="Net profit · this month" value={<Money value={d.monthProfit.net} colored />} sub={`Gross profit ${formatMoney(d.monthProfit.gross)} − expenses & stock losses ${formatMoney(D(d.monthProfit.gross).minus(d.monthProfit.net))}`} href="/profit-loss" />
+              <Stat label="Profit on sales · this month" value={<Money value={d.monthProfit.gross} />} sub={`Sales after returns ${formatMoney(d.monthProfit.sales)} − cost of medicines sold ${formatMoney(D(d.monthProfit.sales).minus(d.monthProfit.gross))}`} icon={<TrendingUp className="size-4" />} tone="success" href="/profit-loss" />
+              <Stat label="Final profit · this month" value={<Money value={d.monthProfit.net} colored />} sub={`Profit on sales ${formatMoney(d.monthProfit.gross)} − expenses & stock losses ${formatMoney(D(d.monthProfit.gross).minus(d.monthProfit.net))}`} href="/profit-loss" />
             </>
           ) : (
             <div className="sm:col-span-2 flex items-center rounded-xl border border-dashed border-line p-4 text-sm text-muted">Profit figures are restricted to the owner and authorized staff.</div>
@@ -118,14 +118,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {canProfit && (
-          <Card title="Revenue & profit (monthly)">
-            <TrendChart type="line" data={d.profitTrend} series={[{ key: "revenue", label: "Net sales" }, { key: "gross", label: "Gross profit" }, { key: "net", label: "Net profit", color: "#15803D" }]} />
+          <Card title="Sales & profit (monthly)">
+            <TrendChart type="line" data={d.profitTrend} series={[{ key: "revenue", label: "Sales after returns" }, { key: "gross", label: "Profit on sales" }, { key: "net", label: "Final profit", color: "#15803D" }]} />
           </Card>
         )}
-        <Card title="Collections vs expenses (monthly)" className={canProfit ? "" : "xl:col-span-2"}>
-          <TrendChart data={d.trend} series={[{ key: "collections", label: "Collections", color: "#15803D" }, { key: "expenses", label: "Expenses", color: "#B45309" }]} />
+        <Card title="Money received vs expenses (monthly)" className={canProfit ? "" : "xl:col-span-2"}>
+          <TrendChart data={d.trend} series={[{ key: "collections", label: "Money received", color: "#15803D" }, { key: "expenses", label: "Expenses", color: "#B45309" }]} />
         </Card>
-        <Card title={`Top products · ${periodLabel}`}>
+        <Card title={`Top medicines · ${periodLabel}`}>
           <RankBars items={d.topProducts.map((t) => ({ label: t.product, sub: t.variant, value: Number(t.amount) }))} />
         </Card>
       </div>
@@ -134,13 +134,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Card className="xl:col-span-2" title="Recent transactions" padded={false} actions={<Link href="/reports" className="link text-xs">All reports</Link>}>
           {d.recent.length === 0 ? <EmptyState title="No transactions yet" description="Post your first purchase or sale to see activity here." /> : (
             <Table>
-              <thead><tr><th className="th">Date</th><th className="th">Ref</th><th className="th">Type</th><th className="th">Party</th><th className="th text-right">Amount</th></tr></thead>
+              <thead><tr><th className="th">Date</th><th className="th">Ref</th><th className="th">Type</th><th className="th">Customer / supplier</th><th className="th text-right">Amount</th></tr></thead>
               <tbody>
                 {d.recent.map((r) => (
                   <tr key={r.kind + r.id} className="hover:bg-slate-50">
                     <td className="td num whitespace-nowrap">{formatDate(r.date)}</td>
                     <td className="td"><Link href={r.href} className="link">{r.number}</Link></td>
-                    <td className="td"><Badge tone={r.kind === "Sale" ? "info" : r.kind === "Receipt" ? "success" : r.kind === "Expense" ? "warning" : "neutral"}>{r.kind}</Badge></td>
+                    <td className="td"><Badge tone={r.kind === "Sale" ? "info" : r.kind === "Receipt" ? "success" : r.kind === "Expense" ? "warning" : "neutral"}>{({ Sale: "Bill", Receipt: "Money in", Payment: "Paid", Expense: "Expense" } as Record<string, string>)[r.kind] ?? r.kind}</Badge></td>
                     <td className="td max-w-[220px] truncate">{r.party}</td>
                     <td className="td text-right"><Money value={r.amount} /></td>
                   </tr>
@@ -167,10 +167,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </ul>
             )}
             {canCost && "expiredValue" in d.stock && (D(d.stock.expiredValue ?? 0).gt(0) || D(d.stock.quarantinedValue ?? 0).gt(0)) && (
-              <p className="mt-3 border-t border-line pt-2 text-xs text-muted">Tied up at cost: expired {formatMoney(d.stock.expiredValue)} · quarantined {formatMoney(d.stock.quarantinedValue)}</p>
+              <p className="mt-3 border-t border-line pt-2 text-xs text-muted">Stuck stock (at cost): expired {formatMoney(d.stock.expiredValue)} · on hold {formatMoney(d.stock.quarantinedValue)}</p>
             )}
           </Card>
-          <Card title="Largest outstanding balances">
+          <Card title="Biggest unpaid balances">
             <RankBars items={d.topDebtors.map((t) => ({ label: t.name, value: Number(t.balance), href: `/customers/${t.id}` }))} />
           </Card>
         </div>

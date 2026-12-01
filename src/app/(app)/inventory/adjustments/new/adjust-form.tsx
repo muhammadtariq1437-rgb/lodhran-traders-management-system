@@ -11,8 +11,8 @@ import { adjustmentAction } from "../../actions";
 
 type Detail = NonNullable<Awaited<ReturnType<typeof variantDetail>>>;
 const TYPES = [
-  { v: "decrease", l: "Decrease (count correction)" }, { v: "increase", l: "Increase (count correction / found stock)" }, { v: "damage", l: "Damage / breakage write-off" },
-  { v: "expiry", l: "Expired write-off" }, { v: "quarantine", l: "Quarantine batch (block sale)" }, { v: "release", l: "Release from quarantine" }, { v: "disposal", l: "Dispose (destroy)" },
+  { v: "decrease", l: "Reduce stock (count was wrong)" }, { v: "increase", l: "Add stock (found more / count was wrong)" }, { v: "damage", l: "Damaged / broken — remove as loss" },
+  { v: "expiry", l: "Expired — remove as loss" }, { v: "quarantine", l: "Put batch on hold (cannot sell)" }, { v: "release", l: "Remove hold" }, { v: "disposal", l: "Destroy" },
 ];
 
 export function AdjustForm({ today, reasons, preset, seeCost }: { today: string; reasons: string[]; preset?: { variantId: string; label: string; batchId: string; type?: string }; seeCost: boolean }) {
@@ -41,8 +41,8 @@ export function AdjustForm({ today, reasons, preset, seeCost }: { today: string;
           {detail?.batches.map((b) => <option key={b.id} value={b.id}>{b.batchNo} · avail {Number(b.available)} · exp {b.expiryDate ? formatDate(b.expiryDate) : "—"} {b.status !== "active" ? `(${b.status})` : b.expired ? "(expired)" : ""}</option>)}
         </Select>
       </Field>
-      <Field label="Adjustment type" required><Select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</Select></Field>
-      {!statusOnly && <Field label="Quantity (base unit)" required hint={batch ? `Available: ${Number(batch.available)}` : undefined}><Input type="number" min="0.001" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>}
+      <Field label="What happened?" required><Select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</Select></Field>
+      {!statusOnly && <Field label="Quantity (smallest unit)" required hint={batch ? `Available: ${Number(batch.available)}` : undefined}><Input type="number" min="0.001" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>}
       {type === "increase" && seeCost && batch && "unitCost" in batch && !batch.unitCost && <Field label="Unit cost (batch cost unknown)"><Input type="number" min="0" step="0.0001" value={cost} onChange={(e) => setCost(e.target.value)} /></Field>}
       <Field label="Date" required><Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></Field>
       <Field label="Reason" required><Select value={reasons.includes(reason) ? reason : "__custom"} onChange={(e) => setReason(e.target.value === "__custom" ? "" : e.target.value)}>{reasons.map((r) => <option key={r} value={r}>{r}</option>)}<option value="__custom">Other (type below)</option></Select></Field>
@@ -52,8 +52,8 @@ export function AdjustForm({ today, reasons, preset, seeCost }: { today: string;
       <div className="flex justify-end md:col-span-2">
         <Button disabled={pending || !batchId || (!statusOnly && !(Number(qty) > 0)) || reason.trim().length < 3} onClick={() => start(async () => {
           const res = await adjustmentAction({ date, type: type as never, reason, notes: notes || undefined, lines: [{ batchId, quantity: statusOnly ? Number(batch?.available || 1) || 1 : Number(qty), unitCost: cost ? Number(cost) : undefined }] });
-          if (res.ok) { toast("success", `${res.data.number} posted.`); router.push("/inventory/adjustments"); } else { setErr(res.error); toast("error", res.error); }
-        })}>{pending && <Loader2 className="size-4 animate-spin" />}Post adjustment</Button>
+          if (res.ok) { toast("success", `${res.data.number} saved.`); router.push("/inventory/adjustments"); } else { setErr(res.error); toast("error", res.error); }
+        })}>{pending && <Loader2 className="size-4 animate-spin" />}Save correction</Button>
       </div>
     </div>
   );

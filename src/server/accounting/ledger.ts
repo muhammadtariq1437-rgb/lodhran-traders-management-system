@@ -9,23 +9,23 @@ import { getSettings } from "../core/settings";
 
 /** System accounts. Codes are seeded per organization by setupOrganization(). */
 export const SYSTEM_ACCOUNTS = {
-  AR: { code: "1100", name: "Accounts Receivable (Customers)", type: "asset" },
-  INVENTORY: { code: "1200", name: "Inventory — Poultry Medicines", type: "asset" },
-  SUPPLIER_ADVANCES: { code: "1300", name: "Supplier Advances (reclassified from AP debit balances)", type: "asset" },
-  AP: { code: "2000", name: "Accounts Payable (Suppliers)", type: "liability" },
-  TAX_PAYABLE: { code: "2100", name: "Sales Tax Payable", type: "liability" },
-  CUSTOMER_ADVANCES: { code: "2200", name: "Customer Advances (reclassified from AR credit balances)", type: "liability" },
-  CAPITAL: { code: "3000", name: "Owner Capital", type: "equity" },
-  DRAWINGS: { code: "3100", name: "Owner Drawings", type: "equity" },
-  OPENING_EQUITY: { code: "3900", name: "Opening Balance Equity", type: "equity" },
-  SALES: { code: "4000", name: "Sales Revenue", type: "income" },
-  SALES_DISCOUNTS: { code: "4050", name: "Sales Discounts", type: "income" },
-  SALES_RETURNS: { code: "4100", name: "Sales Returns", type: "income" },
-  INVENTORY_GAIN: { code: "4800", name: "Inventory Adjustment Gains", type: "income" },
-  OTHER_INCOME: { code: "4900", name: "Other Income", type: "income" },
-  COGS: { code: "5000", name: "Cost of Goods Sold", type: "expense" },
-  INVENTORY_LOSS: { code: "5100", name: "Inventory Losses (damage, expiry, write-off)", type: "expense" },
-  CASH_ADJUSTMENT: { code: "6990", name: "Cash Shortage / Adjustments", type: "expense" },
+  AR: { code: "1100", name: "Money to receive from customers", type: "asset" },
+  INVENTORY: { code: "1200", name: "Stock of medicines", type: "asset" },
+  SUPPLIER_ADVANCES: { code: "1300", name: "Advance paid to suppliers", type: "asset" },
+  AP: { code: "2000", name: "Money to pay to suppliers", type: "liability" },
+  TAX_PAYABLE: { code: "2100", name: "Sales tax to pay", type: "liability" },
+  CUSTOMER_ADVANCES: { code: "2200", name: "Advance received from customers", type: "liability" },
+  CAPITAL: { code: "3000", name: "Owner money put in", type: "equity" },
+  DRAWINGS: { code: "3100", name: "Owner money taken out", type: "equity" },
+  OPENING_EQUITY: { code: "3900", name: "Old balances (before this app)", type: "equity" },
+  SALES: { code: "4000", name: "Sales", type: "income" },
+  SALES_DISCOUNTS: { code: "4050", name: "Discounts given", type: "income" },
+  SALES_RETURNS: { code: "4100", name: "Sales returns", type: "income" },
+  INVENTORY_GAIN: { code: "4800", name: "Extra stock found", type: "income" },
+  OTHER_INCOME: { code: "4900", name: "Other income", type: "income" },
+  COGS: { code: "5000", name: "Buying cost of medicines sold", type: "expense" },
+  INVENTORY_LOSS: { code: "5100", name: "Stock losses (damaged / expired)", type: "expense" },
+  CASH_ADJUSTMENT: { code: "6990", name: "Cash short / corrections", type: "expense" },
 } as const;
 export type SystemKey = keyof typeof SYSTEM_ACCOUNTS;
 
@@ -156,7 +156,7 @@ export async function assertCanWithdraw(tx: DbOrTx, organizationId: string, mone
   if (acc.allow_negative || settings.inventory.allowNegativeCash) return;
   const bal = await moneyAccountBalance(tx, moneyAccountId);
   if (bal.minus(D(amount)).lt(0)) {
-    throw new AppError(`Insufficient balance in "${acc.name}" (available Rs ${m(bal)}). Record opening cash, a transfer or capital first.`, "INSUFFICIENT_FUNDS");
+    throw new AppError(`Not enough money in "${acc.name}" (available Rs ${m(bal)}). Add money to this account first.`, "INSUFFICIENT_FUNDS");
   }
 }
 

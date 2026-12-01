@@ -5,7 +5,7 @@ import { ToastProvider } from "@/components/client/toast";
 
 export const metadata: Metadata = {
   title: { default: "Lodhran Traders", template: "%s · Lodhran Traders" },
-  description: "Poultry medicine trading, sales, purchase, inventory and ledger management for Lodhran Traders.",
+  description: "Bills, stock, customers and accounts for Lodhran Traders poultry medicines.",
   robots: { index: false, follow: false },
   icons: { icon: "/icon.svg", apple: "/brand/apple-icon.png" },
 };

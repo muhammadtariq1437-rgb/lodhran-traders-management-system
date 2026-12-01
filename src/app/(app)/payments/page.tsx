@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { say, sayAction } from "@/lib/words";
 import { sql } from "drizzle-orm";
 import { Banknote, HandCoins } from "lucide-react";
 import { db } from "@/db";
@@ -8,8 +9,8 @@ import { paging, likePattern } from "@/lib/paging";
 import { Badge, ButtonLink, EmptyState, Money, PageHeader, Pagination, StatusBadge, Table } from "@/components/ui";
 import { FilterBar } from "@/components/client/filter-bar";
 
-export const metadata = { title: "Receipts & payments" };
-const KIND: Record<string, string> = { receipt: "Receipt", supplier_payment: "Supplier payment", customer_refund: "Refund to customer", supplier_refund: "Refund from supplier" };
+export const metadata = { title: "Money received & paid" };
+const KIND: Record<string, string> = { receipt: "Payment received", supplier_payment: "Paid to supplier", customer_refund: "Refund to customer", supplier_refund: "Refund from supplier" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const s = await requireUser("payments.view");
@@ -30,21 +31,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const methods = await db.execute<{ code: string; name: string }>(sql`select code, name from payment_methods where organization_id=${s.organizationId}`);
   return (
     <div>
-      <PageHeader title="Receipts & payments" crumbs={[{ label: "Finance" }, { label: "Receipts & payments" }]}
+      <PageHeader title="Money received & paid" crumbs={[{ label: "Finance" }, { label: "Money received & paid" }]}
         actions={<>{s.permissions.has("payments.receive") && <ButtonLink href="/payments/new?kind=receipt"><HandCoins className="size-4" />Receive</ButtonLink>}{s.permissions.has("payments.pay") && <ButtonLink variant="secondary" href="/payments/new?kind=supplier_payment"><Banknote className="size-4" />Pay supplier</ButtonLink>}</>} />
       <div className="card overflow-hidden">
         <FilterBar period placeholder="Number, party, reference…" exportHref="/api/export/payments"
-          selects={[{ name: "kind", label: "Type", options: Object.entries(KIND).map(([value, label]) => ({ value, label })) }, { name: "method", label: "Method", options: methods.map((m) => ({ value: m.code, label: m.name })) }, { name: "status", label: "Status", options: [{ value: "posted", label: "Posted" }, { value: "voided", label: "Voided" }] }]} />
+          selects={[{ name: "kind", label: "Type", options: Object.entries(KIND).map(([value, label]) => ({ value, label })) }, { name: "method", label: "Method", options: methods.map((m) => ({ value: m.code, label: m.name })) }, { name: "status", label: "Status", options: [{ value: "posted", label: "Saved" }, { value: "voided", label: "Cancelled" }] }]} />
         <div className="flex flex-wrap gap-x-6 border-b border-line bg-slate-50/60 px-4 py-2 text-sm"><span>{tot.n} records</span><span>Money in <Money value={tot.inflow} className="font-semibold text-success" /></span><span>Money out <Money value={tot.outflow} className="font-semibold" /></span></div>
         {rows.length === 0 ? <EmptyState icon={<HandCoins className="size-5" />} title="No receipts or payments in this period" /> : (
           <Table>
-            <thead><tr><th className="th">Number</th><th className="th">Date</th><th className="th">Type</th><th className="th">Party</th><th className="th">Method</th><th className="th">Account</th><th className="th">Reference</th><th className="th text-right">Amount</th><th className="th">Status</th></tr></thead>
+            <thead><tr><th className="th">Number</th><th className="th">Date</th><th className="th">Type</th><th className="th">Customer / supplier</th><th className="th">Method</th><th className="th">Account</th><th className="th">Reference</th><th className="th text-right">Amount</th><th className="th">Status</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
-                <td className="td"><Link className="link" href={`/payments/${r.id}`}>{r.number}</Link>{r.source_type && <Badge className="ml-1.5">{r.source_type.replace("_", " ")}</Badge>}</td>
+                <td className="td"><Link className="link" href={`/payments/${r.id}`}>{r.number}</Link>{r.source_type && <Badge className="ml-1.5">{say(r.source_type)}</Badge>}</td>
                 <td className="td num">{formatDate(r.date)}</td><td className="td"><Badge tone={r.kind === "receipt" || r.kind === "supplier_refund" ? "success" : "neutral"}>{KIND[r.kind]}</Badge></td>
                 <td className="td"><Link className="hover:text-primary" href={`/${r.party_type}s/${r.party_id}`}>{r.party}</Link></td>
-                <td className="td capitalize">{r.method.replace("_", " ")}</td><td className="td">{r.account}</td><td className="td">{r.reference ?? ""}</td>
+                <td className="td capitalize">{say(r.method)}</td><td className="td">{r.account}</td><td className="td">{r.reference ?? ""}</td>
                 <td className="td text-right"><Money value={r.amount} /></td><td className="td"><StatusBadge status={r.status} /></td>
               </tr>))}</tbody>
           </Table>

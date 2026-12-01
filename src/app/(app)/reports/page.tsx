@@ -10,7 +10,7 @@ export default async function Page() {
   const groups = [...new Set(REPORTS.map((r) => r.group))];
   return (
     <div className="space-y-5">
-      <PageHeader title="Reports" crumbs={[{ label: "Reports" }]} description="Every report supports filters, full filtered totals, a PDF download. Party statements are on each customer/supplier page; cash books on each account." />
+      <PageHeader title="Reports" crumbs={[{ label: "Reports" }]} description="Every report can be filtered and downloaded as PDF. Each customer and supplier page has its own statement." />
       {groups.map((g) => (
         <section key={g}>
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{g}</h2>

@@ -25,10 +25,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="max-w-5xl">
       <PageHeader title={`Return against ${sale.number}`} crumbs={[{ href: "/sales", label: "Sales" }, { href: `/sales/${id}`, label: sale.number }, { label: "Return" }]} description="Quantities are in each medicine's base unit. Credit uses the original prices, discounts and tax; COGS uses the original batch cost." />
-      {sale.status !== "posted" ? <Alert tone="danger">Only posted invoices can be returned.</Alert> : (
+      {sale.status !== "posted" ? <Alert tone="danger">Only saved bills can be returned.</Alert> : (
         <ReturnForm kind="sale" docId={id} today={todayPK()} minDate={sale.date} accounts={accounts} action={saleReturnAction as never} redirectBase="/sales/returns"
           rows={rows.map((r) => ({ id: r.id, label: `${r.product} — ${r.variant}`, batch: r.batch_no ?? "no batch (override)", unit: r.unit, max: Number(D(r.base_quantity).minus(r.returned)),
-            unitValue: Number(round2(D(r.gross).minus(r.discount).minus(r.inv_disc).plus(r.tax).div(D(r.line_base)))), note: r.is_override && !r.batch_no ? "Reconcile the stock exception before returning." : undefined }))} />
+            unitValue: Number(round2(D(r.gross).minus(r.discount).minus(r.inv_disc).plus(r.tax).div(D(r.line_base)))), note: r.is_override && !r.batch_no ? "First fix this on the Sold without stock page, then return it." : undefined }))} />
       )}
     </div>
   );
