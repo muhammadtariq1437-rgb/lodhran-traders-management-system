@@ -14,32 +14,35 @@ const ctx = await browser.newContext({ viewport: { width: W, height: H }, record
 // Caption bar, step badge and a visible cursor on every page.
 await ctx.addInitScript(() => {
   const install = () => {
-    if (document.getElementById("__cap")) return;
-    const st = document.createElement("style");
-    st.textContent = `#__cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:1000px;z-index:2147483647;background:rgba(15,23,42,.93);color:#fff;font:600 21px/1.35 Inter,system-ui,sans-serif;padding:12px 22px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center;transition:opacity .25s;pointer-events:none}
+    if (document.getElementById("__cap") && document.getElementById("__cur")) return;
+    document.getElementById("__cap")?.remove(); document.getElementById("__cur")?.remove(); document.getElementById("__step")?.remove();
+    const st = document.getElementById("__capstyle") || document.createElement("style"); st.id = "__capstyle";
+    st.textContent = `#__cap{position:fixed;inset:auto;top:auto;right:auto;margin:0;border:0;overflow:visible;left:50%;bottom:22px;transform:translateX(-50%);max-width:1000px;z-index:2147483647;background:rgba(15,23,42,.93);color:#fff;font:600 21px/1.35 Inter,system-ui,sans-serif;padding:12px 22px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center;transition:opacity .25s;pointer-events:none}
 #__cap small{display:block;font-weight:500;font-size:15px;color:#c7d2fe;margin-top:3px}
 #__step{position:fixed;top:44px;right:14px;z-index:2147483647;background:#4f46e5;color:#fff;font:700 14px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;pointer-events:none;box-shadow:0 4px 12px rgba(79,70,229,.4)}
-#__cur{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgba(250,204,21,.45);border:2px solid #f59e0b;z-index:2147483647;pointer-events:none;transition:transform .12s}
+#__cur{position:fixed;inset:auto;right:auto;bottom:auto;padding:0;overflow:visible;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgba(250,204,21,.45);border:2px solid #f59e0b;z-index:2147483647;pointer-events:none;transition:transform .12s}
 #__cur.down{transform:scale(.6);background:rgba(245,158,11,.8)}
 .__hl{outline:4px solid #f59e0b !important;outline-offset:3px !important;border-radius:10px;transition:outline .2s}`;
     document.head.appendChild(st);
-    const c = document.createElement("div"); c.id = "__cap"; c.style.opacity = "0"; document.body.appendChild(c);
+    const c = document.createElement("div"); c.id = "__cap"; c.setAttribute("popover", "manual"); c.style.opacity = "0"; document.body.appendChild(c);
     const s = document.createElement("div"); s.id = "__step"; s.style.display = "none"; document.body.appendChild(s);
-    const k = document.createElement("div"); k.id = "__cur"; document.body.appendChild(k);
+    const k = document.createElement("div"); k.id = "__cur"; k.setAttribute("popover", "manual"); document.body.appendChild(k);
+    try { c.showPopover(); k.showPopover(); } catch {}
     const last = JSON.parse(sessionStorage.getItem("__cur") || "[640,360]");
     k.style.left = last[0] + "px"; k.style.top = last[1] + "px";
-    addEventListener("mousemove", (e) => { const h = document.querySelector("dialog[open]") || document.body; for (const id of ["__cap", "__cur"]) { const el = document.getElementById(id); if (el && el.parentElement !== h) h.appendChild(el); } k.style.left = e.clientX + "px"; k.style.top = e.clientY + "px"; sessionStorage.setItem("__cur", JSON.stringify([e.clientX, e.clientY])); }, true);
+    addEventListener("mousemove", (e) => { install(); const k = document.getElementById("__cur"); if (document.querySelector("dialog[open]") && !window.__raisedFor) { window.__raisedFor = 1; window.__raise(); } if (!document.querySelector("dialog[open]")) window.__raisedFor = 0; k.style.left = e.clientX + "px"; k.style.top = e.clientY + "px"; sessionStorage.setItem("__cur", JSON.stringify([e.clientX, e.clientY])); }, true);
     addEventListener("mousedown", () => k.classList.add("down"), true);
     addEventListener("mouseup", () => k.classList.remove("down"), true);
     const prev = JSON.parse(sessionStorage.getItem("__capstate") || "null");
     if (prev) window.__cap(prev.t, prev.sub, prev.step);
   };
+  window.__raise = () => { for (const id of ["__cap", "__cur"]) { const el = document.getElementById(id); if (!el) continue; try { if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); } catch {} } };
   window.__cap = (t, sub, step) => {
+    install();
     const c = document.getElementById("__cap"); if (!c) return;
     sessionStorage.setItem("__capstate", JSON.stringify({ t, sub, step }));
     // Modal dialogs live in the browser's top layer; keep caption and cursor above them.
-    const host = document.querySelector("dialog[open]") || document.body;
-    for (const id of ["__cap", "__cur"]) { const el = document.getElementById(id); if (el && el.parentElement !== host) host.appendChild(el); }
+    window.__raise();
     if (!t) { c.style.opacity = "0"; return; }
     c.innerHTML = (step ? `<span style="display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a5b4fc;margin-bottom:2px">${step}</span>` : "") + t + (sub ? `<small>${sub}</small>` : ""); c.style.opacity = "1";
   };
@@ -47,12 +50,17 @@ await ctx.addInitScript(() => {
 });
 
 const page = await ctx.newPage();
+const T0 = Date.now();
+// Optional voice-over: NARR=<manifest.json> makes each caption wait for its voice clip and logs when it starts.
+const NARR = process.env.NARR ? JSON.parse(readFileSync(process.env.NARR, "utf8")) : {};
+const timeline = [];
+function narrate(key) { const n = NARR[key]; if (!n) return 0; timeline.push({ at: (Date.now() - T0) / 1000, file: n.file, dur: n.dur }); return n.dur * 1000 + 450; }
 process.on("unhandledRejection", async (e) => { console.error(e); await page.screenshot({ path: OUT + "/error.png" }).catch(() => {}); process.exit(1); });
 const wait = (ms) => page.waitForTimeout(ms);
 let STEP = "";
 async function cap(t, sub = "", ms = 2600) {
   await page.evaluate(([t, sub, step]) => window.__cap?.(t, sub, step), [t, sub, STEP]).catch(() => {});
-  await wait(ms);
+  await wait(Math.max(ms, narrate(t)));
 }
 async function point(loc, { click = true, hl = true, pause = 500 } = {}) {
   await loc.scrollIntoViewIfNeeded();
@@ -225,7 +233,8 @@ await point(dlg.getByRole("link", { name: /Print A4/ }), { click: false });
 // ---------- 7. Print / PDF ----------
 STEP = "Step 7 of 10 · Print or WhatsApp";
 await cap("“Print A4” opens the bill as a PDF", "", 1500);
-const posUrl = await showPdf(pdfHref, "Bill PDF — print it or save it", "This is the printed bill with your logo and stamp", "Previous balance and grand balance are shown at the bottom");
+const posUrl = await showPdf(pdfHref, "Bill PDF — print it or save it", "This is the printed bill with your logo and stamp", "The old balance and the total balance are shown at the bottom");
+await wait(Math.max(0, narrate("This is the printed bill with your logo and stamp") - 7500));
 await wait(2500);
 await smoothScroll(500, 2500); await wait(2500);
 const billId = pdfHref.split("/").pop().split("?")[0];
@@ -291,11 +300,13 @@ if (await pnlPdf.count()) {
   const href = await pnlPdf.getAttribute("href");
   await point(pnlPdf, { click: false });
   await showPdf(href, "Profit & loss PDF", "Press PDF to download or print any report");
+  await wait(Math.max(0, narrate("Press PDF to download or print any report") - 4000));
   await wait(4000);
 }
 await page.goto(BASE + "/"); await page.waitForLoadState("networkidle");
 STEP = "";
 await cap("That's it! New bill · Add medicine · Add stock · Receive payment", "Everything else updates by itself", 5000);
 await ctx.close();
+writeFileSync(OUT + "/timeline.json", JSON.stringify(timeline, null, 1));
 await browser.close();
 console.log("done");
