@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
-import { Search, Loader2, Download, FileText } from "lucide-react";
+import { Search, Loader2, FileText } from "lucide-react";
 import { PERIODS } from "@/lib/dates";
 
 type SelectDef = { name: string; label: string; options: { value: string; label: string }[] };
@@ -31,6 +31,7 @@ export function FilterBar({ search = true, period = false, selects = [], placeho
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
+  const pdfLink = pdfHref ?? (exportHref ? exportHref.replace("/api/export/", "/api/pdf/report/") : undefined);
   const periodKey = params.get("period") ?? defaultPeriod;
   const qs = params.toString();
   return (
@@ -70,8 +71,7 @@ export function FilterBar({ search = true, period = false, selects = [], placeho
       {children}
       <div className="ml-auto flex items-center gap-2">
         {pending && <Loader2 className="size-4 animate-spin text-muted" aria-label="Loading" />}
-        {pdfHref && <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50" href={`${pdfHref}${pdfHref.includes("?") ? "&" : "?"}${qs}`} target="_blank" rel="noopener"><FileText className="size-4" />PDF</a>}
-        {exportHref && <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50" href={`${exportHref}${exportHref.includes("?") ? "&" : "?"}${qs}`}><Download className="size-4" />Excel</a>}
+        {pdfLink && <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50" href={`${pdfLink}${pdfLink.includes("?") ? "&" : "?"}${qs}`} target="_blank" rel="noopener"><FileText className="size-4" />PDF</a>}
       </div>
     </div>
   );

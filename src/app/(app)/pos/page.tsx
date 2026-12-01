@@ -6,7 +6,7 @@ import { todayPK } from "@/lib/dates";
 import { PageHeader, Alert } from "@/components/ui";
 import { PosForm, type PosInitial } from "./pos-form";
 
-export const metadata = { title: "New sale" };
+export const metadata = { title: "New bill" };
 
 export default async function PosPage({ searchParams }: { searchParams: Promise<{ correct?: string }> }) {
   const s = await requireUser("sales.create");
@@ -51,8 +51,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title={correction ? `Correct invoice ${correction.number}` : "New sale"} crumbs={[{ href: "/sales", label: "Sales" }, { label: correction ? "Correct" : "POS" }]}
-        description={correction ? "The batches from the original invoice are released when the correction posts. Review every line before posting." : "Choose batches manually for every line. Expired stock is blocked."} />
+      <PageHeader title={correction ? `Correct bill ${correction.number}` : "New bill"} crumbs={[{ href: "/sales", label: "Bills" }, { label: correction ? "Correct" : "New" }]}
+        description={correction ? "Change what is wrong and save. The old bill is kept as cancelled." : "1. Choose the customer  2. Type the medicine and quantity  3. Pick the batch  4. Save bill"} />
       {blocked ? <Alert tone="danger">{blocked}</Alert> : (
         <PosForm walkIn={{ id: walkIn.id, name: walkIn.name }} accounts={accounts} methods={methods} today={todayPK()} userKey={s.userId}
           tax={{ enabled: settings.tax.enabled, label: settings.tax.label, rate: settings.tax.defaultRatePercent }}

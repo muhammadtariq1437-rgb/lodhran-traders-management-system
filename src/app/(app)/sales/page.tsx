@@ -32,8 +32,8 @@ export default async function SalesList({ searchParams }: { searchParams: Promis
     from sales s join customers c on c.id=s.customer_id where ${where}`);
   return (
     <div>
-      <PageHeader title="Sales invoices" crumbs={[{ label: "Sales" }]} description="All invoices with balances. Totals cover every filtered record, not just this page."
-        actions={s.permissions.has("sales.create") && <ButtonLink href="/pos"><ShoppingCart className="size-4" />New sale</ButtonLink>} />
+      <PageHeader title="Bills" crumbs={[{ label: "Bills" }]} description="Every bill you made. Click a bill number to print it or send it on WhatsApp."
+        actions={s.permissions.has("sales.create") && <ButtonLink href="/pos"><ShoppingCart className="size-4" />New bill</ButtonLink>} />
       <div className="card overflow-hidden">
         <FilterBar period placeholder="Invoice no., customer…" exportHref="/api/export/sales" pdfHref="/api/pdf/report/sales"
           selects={[{ name: "status", label: "Status", options: [{ value: "posted", label: "Posted" }, { value: "voided", label: "Voided" }, { value: "corrected", label: "Corrected" }] },

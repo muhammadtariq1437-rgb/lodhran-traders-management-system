@@ -187,7 +187,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
           </dl>
           {issues.length > 0 && <ul className="space-y-1 text-xs text-warning">{issues.map((x) => <li key={x} className="flex gap-1.5"><AlertTriangle className="mt-0.5 size-3 shrink-0" />{x}</li>)}</ul>}
           {error && <p className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-red-900" role="alert">{error}</p>}
-          <Button size="lg" className="w-full" disabled={pending || issues.length > 0} onClick={submit}>{pending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{correction ? "Post correction" : "Post purchase"}</Button>
+          <Button size="lg" className="w-full" disabled={pending || issues.length > 0} onClick={submit}>{pending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{correction ? "Save correction" : "Save purchase & add stock"}</Button>
         </section>
       </aside>
     </div>

@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <Stat label="Opening" value={<Money value={book.opening} />} /><Stat label="Money in" value={<Money value={book.totalIn} />} tone="success" /><Stat label="Money out" value={<Money value={book.totalOut} />} /><Stat label="Closing" value={<Money value={book.closing} colored />} />
       </div>
       <div className="card overflow-hidden">
-        <FilterBar search={false} period exportHref={`/api/export/cashbook?account=${id}`} />
+        <FilterBar search={false} period pdfHref={`/api/pdf/report/cashbook?account=${id}`} />
         <Table>
           <thead><tr><th className="th">Date</th><th className="th">Reference</th><th className="th">Type</th><th className="th">Narration</th><th className="th text-right">In</th><th className="th text-right">Out</th><th className="th text-right">Balance</th></tr></thead>
           <tbody>

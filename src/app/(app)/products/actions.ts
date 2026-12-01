@@ -15,3 +15,8 @@ export async function saveVariantAction(productId: string, variantId: string | n
 export async function openingStockAction(fd: FormData) {
   return runAction(["inventory.adjust"], async (ctx) => { const b = await postOpeningStock(ctx, formToObject(fd) as never); return { id: b.id }; }, "Opening stock recorded.");
 }
+
+export async function quickMedicineAction(input: Parameters<typeof import("@/server/master/products").quickSetupMedicine>[1]) {
+  const { quickSetupMedicine } = await import("@/server/master/products");
+  return runAction(["products.manage"], (ctx) => quickSetupMedicine(ctx, input), "Medicine saved. It is ready to sell.");
+}

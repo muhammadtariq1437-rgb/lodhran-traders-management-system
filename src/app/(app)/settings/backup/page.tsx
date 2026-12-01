@@ -17,7 +17,7 @@ export default async function Page() {
           <p>All business data lives in the managed PostgreSQL database. Backups are provided by the database host, not by this app:</p>
           <ul className="list-inside list-disc space-y-1 text-slate-700">
             <li><strong>Neon (free plan):</strong> point-in-time restore for a limited history window (check your plan&apos;s current limit in the Neon console). Restores are made into a new branch, so production is never overwritten blindly.</li>
-            <li><strong>Practical extra copy:</strong> download weekly Excel exports (Import / export page) of parties, stock, ledgers and the journal, and keep them off-site.</li>
+            <li><strong>Practical extra copy:</strong> download the weekly PDF reports (Import / export page) of parties, stock, ledgers and the journal, and keep them off-site.</li>
             <li><strong>Full logical backup:</strong> an administrator can run <code className="rounded bg-slate-100 px-1">pg_dump &quot;$DATABASE_URL_UNPOOLED&quot; &gt; backup.sql</code> from a trusted computer. See the handover guide for restore steps.</li>
           </ul>
           <Alert tone="warning">This app does not claim automated backups beyond what the hosting provider offers. Verify a test restore before go-live.</Alert>

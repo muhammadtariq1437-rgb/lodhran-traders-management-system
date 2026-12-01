@@ -217,3 +217,54 @@ export async function postOpeningStock(ctx: Ctx, input: z.input<typeof openingSt
   };
   return opts.tx ? run(opts.tx) : db.transaction(run);
 }
+
+// ───────────────────────── Simple one-step medicine setup ─────────────────────────
+export const quickMedicineSchema = z.object({
+  productId: z.string().uuid().optional().nullable(), // set rate on an existing medicine (e.g. one of the 39 names)
+  name: z.string().trim().max(120).optional(),
+  unitId: z.string().uuid("Choose how it is sold (bottle, packet…)"),
+  packing: optText(60), // e.g. "1 litre", "500 ml" — becomes the variant name
+  saleRate: z.coerce.number().positive("Enter the sale rate"),
+  purchaseRate: optNum,
+  stockQty: optNum,
+  batchNo: optText(60),
+  expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("")).transform((v) => v || null),
+});
+
+/**
+ * Non-technical shortcut: create (or complete) a medicine with one standard packing, its rates and optional
+ * opening stock, all in one transaction. Uses the same validated services underneath.
+ */
+export async function quickSetupMedicine(ctx: Ctx, input: z.input<typeof quickMedicineSchema>) {
+  requirePerm(ctx, "products.manage");
+  const data = quickMedicineSchema.parse(input);
+  if (data.stockQty && data.stockQty > 0) requirePerm(ctx, "inventory.adjust");
+  return db.transaction(async (tx) => {
+    let productId = data.productId ?? null;
+    if (!productId) {
+      if (!data.name || data.name.length < 2) throw new AppError("Enter the medicine name.");
+      const existing = await tx.query.products.findFirst({ where: and(eq(schema.products.organizationId, ctx.organizationId), sql`lower(${schema.products.name}) = lower(${data.name})`) });
+      productId = existing ? existing.id : (await createProduct(ctx, { name: data.name }, { tx })).id;
+    }
+    const product = await tx.query.products.findFirst({ where: and(eq(schema.products.id, productId), eq(schema.products.organizationId, ctx.organizationId)) });
+    if (!product) throw new NotFoundError("Medicine not found.");
+    const unit = await tx.query.units.findFirst({ where: and(eq(schema.units.id, data.unitId), eq(schema.units.organizationId, ctx.organizationId)) });
+    if (!unit) throw new NotFoundError("Unit not found.");
+    const variantName = data.packing || unit.name;
+    // Reuse a variant with the same name if the medicine already has one; otherwise create it.
+    const existingVariant = await tx.query.productVariants.findFirst({ where: and(eq(schema.productVariants.productId, productId), sql`lower(${schema.productVariants.name}) = lower(${variantName})`) });
+    const keepConversions = existingVariant ? (await tx.select().from(schema.variantUnits).where(eq(schema.variantUnits.variantId, existingVariant.id))).map((c) => ({ unitId: c.unitId, factor: Number(c.factor), forPurchase: c.forPurchase, forSale: c.forSale })) : [];
+    const saved = await saveVariant(ctx, productId, existingVariant?.id ?? null, {
+      name: variantName, sku: existingVariant?.sku ?? null, baseUnitId: existingVariant?.baseUnitId ?? unit.id, packagingSize: data.packing,
+      defaultSaleRate: data.saleRate, defaultPurchaseRate: data.purchaseRate ?? (existingVariant?.defaultPurchaseRate ? Number(existingVariant.defaultPurchaseRate) : null),
+      reorderLevel: existingVariant?.reorderLevel ? Number(existingVariant.reorderLevel) : null, conversions: keepConversions,
+    } as never, { tx });
+    if (data.stockQty && data.stockQty > 0) {
+      await postOpeningStock(ctx, {
+        variantId: saved.id, batchNo: data.batchNo || `OPEN-${todayPK().replace(/-/g, "")}`, quantity: data.stockQty,
+        unitCost: data.purchaseRate ?? null, saleRate: data.saleRate, expiryDate: data.expiryDate, date: todayPK(),
+      } as never, { tx });
+    }
+    return { productId, variantId: saved.id };
+  });
+}

@@ -56,6 +56,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
   const [done, setDone] = useState<null | { id: string; number: string; total: string; grand: string }>(null);
   const [newCust, setNewCust] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [showBillDisc, setShowBillDisc] = useState(false);
 
   // Load prefilled lines (correction) or a saved draft
   useEffect(() => {
@@ -150,10 +151,12 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
   let needsOverride = false;
   for (const [i, l] of lines.entries()) {
     if (!l.variantId) continue;
-    const name = `Line ${i + 1}`;
+    const name = `Medicine ${i + 1}`;
     const factor = Number(l.detail?.units.find((u) => u.unitId === l.unitId)?.factor ?? 1);
     const allocSum = l.allocations.reduce((a, x) => a + (Number(x.quantity) || 0), 0);
-    if (Math.abs(allocSum - (Number(l.quantity) || 0)) > 1e-9) issues.push(`${name}: select batches totalling ${l.quantity} (currently ${allocSum}).`);
+    if (!(Number(l.quantity) > 0)) issues.push(`${name}: enter the quantity.`);
+    else if (l.allocations.length === 0) issues.push(`${name}: choose the batch.`);
+    else if (Math.abs(allocSum - (Number(l.quantity) || 0)) > 1e-9) issues.push(`${name}: batch quantities (${allocSum}) must equal ${l.quantity}.`);
     for (const a of l.allocations) {
       if (a.batchId === null) { needsOverride = true; continue; }
       const b = l.detail?.batches.find((x) => x.id === a.batchId);
@@ -161,13 +164,13 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
     }
     const std = l.detail?.prices[l.unitId]?.rate;
     if (std == null || Number(std).toFixed(2) !== (Number(l.rate) || 0).toFixed(2)) {
-      if (!perms.priceOverride) issues.push(`${name}: price must be the standard rate (${std ?? "not set"}).`);
-      else if (l.priceReason.trim().length < 3) issues.push(`${name}: give a reason for the changed price.`);
+      if (!perms.priceOverride) issues.push(`${name}: ${std == null ? "this medicine has no rate yet — set it on the Medicines page." : `rate must be ${std}.`}`);
+      else if (l.priceReason.trim().length < 3) issues.push(`${name}: write why the rate is different.`);
     }
   }
-  if (needsOverride && !perms.stockOverride) issues.push("Insufficient stock in a selected batch.");
-  if (needsOverride && perms.stockOverride && overrideReason.trim().length < 3) issues.push("Give a reason for selling beyond available stock.");
-  if (!lines.some((l) => l.variantId)) issues.push("Add at least one medicine.");
+  if (needsOverride && !perms.stockOverride) issues.push("Not enough stock in the chosen batch.");
+  if (needsOverride && perms.stockOverride && overrideReason.trim().length < 3) issues.push("Write why you are selling more than the stock shows.");
+  if (!lines.some((l) => l.variantId)) issues.push("Choose a medicine to start the bill.");
   if (correction && correctionReason.trim().length < 3) issues.push("Give a reason for this correction.");
 
   const creditWarn = summary?.creditLimit && !("error" in calc) && calc.grandBalance.gt(D(summary.creditLimit));
@@ -190,7 +193,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
         const d = res.data as { id: string; number: string; total?: string; grandBalance?: string };
         try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
         setDone({ id: d.id, number: d.number, total: d.total ?? "", grand: d.grandBalance ?? "" });
-        toast("success", `${d.number} posted.`);
+        toast("success", `Bill ${d.number} saved.`);
         router.refresh();
       } else { setError(res.error); toast("error", res.error); }
     });
@@ -214,7 +217,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
                 {perms.createCustomer && <Button type="button" variant="secondary" onClick={() => setNewCust(true)} aria-label="New customer"><UserPlus className="size-4" /></Button>}
               </div>
             </Field>
-            <Field label="Invoice date" htmlFor="pos-date"><Input id="pos-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></Field>
+            <Field label="Date" htmlFor="pos-date"><Input id="pos-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></Field>
           </div>
           {summary && (
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
@@ -229,8 +232,8 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
         {/* Lines */}
         <section className="card">
           <header className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="text-sm font-semibold">Medicines</h2>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setLines((l) => [...l, emptyLine()])}><Plus className="size-4" />Add line</Button>
+            <h2 className="text-sm font-semibold">Medicines on this bill</h2>
+            <Button type="button" size="sm" variant="secondary" onClick={() => setLines((l) => [...l, emptyLine()])}><Plus className="size-4" />Add another medicine</Button>
           </header>
           <div className="divide-y divide-line">
             {lines.map((l, idx) => (
@@ -241,7 +244,9 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           </div>
         </section>
 
-        <section className="card grid gap-3 p-4 md:grid-cols-2">
+        <details className="card p-4" open={needsOverride || !!correction || !!receivedFrom || !!narration}>
+          <summary className="cursor-pointer text-sm font-semibold text-primary">More details (optional): received from, note on bill</summary>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
           <Field label="Received from" htmlFor="pos-rf"><Input id="pos-rf" value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} placeholder="Person who paid / collected" /></Field>
           <Field label="Narration" htmlFor="pos-narr"><Input id="pos-narr" value={narration} onChange={(e) => setNarration(e.target.value)} placeholder="Optional note printed on the invoice" /></Field>
           {needsOverride && perms.stockOverride && (
@@ -254,13 +259,14 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
               <Textarea id="pos-corr" value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} />
             </Field>
           )}
-        </section>
+          </div>
+        </details>
       </div>
 
       {/* Summary */}
       <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
         <section className="card p-4">
-          <h2 className="mb-3 text-sm font-semibold">Payment</h2>
+          <h2 className="mb-3 text-sm font-semibold">How is the customer paying?</h2>
           <div className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Sale type">
             {(["cash", "credit", "partial"] as const).map((t) => (
               <button key={t} type="button" role="radio" aria-checked={saleType === t} disabled={walkInSelected && t !== "cash"}
@@ -268,11 +274,12 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
             ))}
           </div>
           <div className="space-y-2.5">
-            <Field label="Invoice discount (Rs)" htmlFor="pos-disc"><Input id="pos-disc" type="number" min="0" step="0.01" inputMode="decimal" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></Field>
+            {Number(invoiceDiscount) > 0 || showBillDisc ? <Field label="Discount on whole bill (Rs)" htmlFor="pos-disc"><Input id="pos-disc" type="number" min="0" step="0.01" inputMode="decimal" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></Field>
+              : <button type="button" className="link text-sm" onClick={() => setShowBillDisc(true)}>+ discount on whole bill</button>}
             {tax.enabled && <Field label={`${tax.label} %`} htmlFor="pos-tax"><Input id="pos-tax" type="number" min="0" max="100" step="0.01" value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} /></Field>}
             {saleType !== "credit" && (
               <>
-                <Field label="Amount received now (Rs)" htmlFor="pos-paid"><Input id="pos-paid" type="number" min="0" step="0.01" inputMode="decimal" value={paid} readOnly={saleType === "cash"} onChange={(e) => setPaid(e.target.value)} /></Field>
+                <Field label={saleType === "cash" ? "Cash received (Rs)" : "Amount paid now (Rs)"} htmlFor="pos-paid"><Input id="pos-paid" type="number" min="0" step="0.01" inputMode="decimal" value={paid} readOnly={saleType === "cash"} onChange={(e) => setPaid(e.target.value)} /></Field>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Into account" htmlFor="pos-acc"><Select id="pos-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</Select></Field>
                   <Field label="Method" htmlFor="pos-method"><Select id="pos-method" value={method} onChange={(e) => setMethod(e.target.value)}>{methods.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}</Select></Field>
@@ -285,14 +292,14 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
         <section className="card p-4">
           {"error" in calc ? <p className="text-sm text-danger">{calc.error}</p> : (
             <dl className="num space-y-1.5 text-sm">
-              <Row k="Gross" v={formatMoney(calc.grossTotal)} />
+              <Row k="Medicines total" v={formatMoney(calc.grossTotal)} />
               {calc.lineDiscountTotal.gt(0) && <Row k="Line discounts" v={`−${formatMoney(calc.lineDiscountTotal)}`} />}
               <Row k="Subtotal" v={formatMoney(calc.subtotal)} />
               {calc.invoiceDiscount.gt(0) && <Row k="Invoice discount" v={`−${formatMoney(calc.invoiceDiscount)}`} />}
               {calc.tax.gt(0) && <Row k={tax.label} v={formatMoney(calc.tax)} />}
-              <Row k="Invoice total" v={formatMoney(calc.total)} strong />
+              <Row k="Bill total" v={formatMoney(calc.total)} strong />
               <Row k="Paid now" v={formatMoney(calc.paid)} />
-              <Row k="Invoice balance" v={formatMoney(calc.invoiceBalance)} />
+              <Row k="Left to pay on this bill" v={formatMoney(calc.invoiceBalance)} />
               <Row k="Previous balance" v={formatMoney(calc.previousBalance)} />
               <div className="mt-2 flex items-center justify-between rounded-lg bg-navy px-3 py-2.5 text-white">
                 <dt className="text-xs font-semibold uppercase tracking-wide">Grand balance</dt><dd className="text-lg font-bold">{formatMoney(calc.grandBalance)}</dd>
@@ -303,13 +310,13 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           {issues.length > 0 && <ul className="mt-3 space-y-1 text-xs text-warning">{issues.map((i) => <li key={i} className="flex gap-1.5"><AlertTriangle className="mt-0.5 size-3 shrink-0" />{i}</li>)}</ul>}
           {error && <p className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-red-900" role="alert">{error}</p>}
           <Button type="button" size="lg" className="mt-4 w-full" disabled={pending || issues.length > 0 || "error" in calc} onClick={submit}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{correction ? "Post correction" : "Post sale"}
+            {pending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}{correction ? "Save corrected bill" : "Save bill"}
           </Button>
-          <p className="mt-2 text-center text-[11px] text-muted">Posting is atomic: invoice, stock, ledger and receipt are saved together.</p>
+          <p className="mt-2 text-center text-[11px] text-muted">Saving updates stock, the customer balance and the cash book together.</p>
         </section>
       </aside>
 
-      <Dialog open={!!done} onClose={reset} title="Sale posted">
+      <Dialog open={!!done} onClose={reset} title="Bill saved">
         {done && (
           <div className="space-y-4">
             <div className="flex items-center gap-3 rounded-lg bg-success-bg p-3 text-green-900"><CheckCircle2 className="size-6" /><div><p className="font-semibold">{done.number}</p><p className="text-sm">Total {formatMoney(done.total)} · Grand balance {formatMoney(done.grand)}</p></div></div>
@@ -319,7 +326,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
               <Link className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/sales/${done.id}#share`}><MessageCircle className="size-4" />Share</Link>
               <Link className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/sales/${done.id}`}>Open</Link>
             </div>
-            <Button className="w-full" onClick={reset}>Start a new sale</Button>
+            <Button className="w-full" size="lg" onClick={reset}>Make another bill</Button>
           </div>
         )}
       </Dialog>
@@ -340,79 +347,93 @@ function SaleLine({ idx, line, date, perms, onPick, onChange, onRemove }: {
   const d = line.detail;
   const unit = d?.units.find((u) => u.unitId === line.unitId);
   const factor = Number(unit?.factor ?? 1);
+  const saleUnits = d?.units.filter((u) => u.forSale) ?? [];
   const allocated = line.allocations.reduce((a, x) => a + (Number(x.quantity) || 0), 0);
   const remaining = (Number(line.quantity) || 0) - allocated;
   const std = d?.prices[line.unitId];
   const priceChanged = std?.rate == null || Number(std.rate).toFixed(2) !== (Number(line.rate) || 0).toFixed(2);
   const amount = Math.max(0, (Number(line.quantity) || 0) * (Number(line.rate) || 0) - (Number(line.discount) || 0));
+  const [split, setSplit] = useState(line.allocations.length > 1);
+  const [showDisc, setShowDisc] = useState(Number(line.discount) > 0);
+  const usable = (d?.batches ?? []).filter((b) => !b.expired && b.status === "active" && Number(b.available) > 0);
+  const blockedCount = (d?.batches ?? []).length - usable.length;
+  const single = !split ? line.allocations[0]?.batchId ?? "" : "";
   const setAlloc = (batchId: string | null, qty: string) => {
     const others = line.allocations.filter((a) => a.batchId !== batchId);
     onChange({ allocations: Number(qty) > 0 ? [...others, { batchId, quantity: qty }] : others });
   };
   const allocFor = (batchId: string | null) => line.allocations.find((a) => a.batchId === batchId)?.quantity ?? "";
+  // In simple mode the whole quantity comes from the one batch the user picked.
+  const pickSingle = (batchId: string, qty = line.quantity) => onChange({ allocations: batchId ? [{ batchId: batchId === "__none" ? null : batchId, quantity: qty }] : [] });
 
   return (
     <div className="p-4">
-      <div className="grid gap-2 md:grid-cols-[minmax(170px,1fr)_100px_76px_100px_80px_auto]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(180px,1fr)_90px_110px_auto]">
         <Field label={`Medicine ${idx + 1}`}>
-          <Combobox value={line.variantId} selectedLabel={line.label} search={(q) => searchVariants(q, "sale")} placeholder="Search medicine, SKU or barcode…" onChange={onPick} />
+          <Combobox value={line.variantId} selectedLabel={line.label} search={(q) => searchVariants(q, "sale")} placeholder="Type medicine name…" onChange={onPick} />
         </Field>
-        <Field label="Unit">
-          <Select value={line.unitId} disabled={!d} onChange={(e) => { const u = e.target.value; onChange({ unitId: u, rate: d?.prices[u]?.rate ?? "", allocations: [], priceReason: "" }); }}>
-            {d?.units.filter((u) => u.forSale).map((u) => <option key={u.unitId} value={u.unitId}>{u.name}{u.factor !== "1" ? ` (×${Number(u.factor)})` : ""}</option>)}
-          </Select>
+        <Field label={`Quantity${unit ? ` (${unit.name.toLowerCase()})` : ""}`}>
+          <Input type="number" inputMode="decimal" min="0" step={unit?.allowsFraction ? "0.001" : "1"} value={line.quantity} className="h-10 text-base font-semibold"
+            onChange={(e) => { const qv = e.target.value; onChange({ quantity: qv, ...(!split && single ? { allocations: [{ batchId: single === "__none" ? null : single, quantity: qv }] } : {}) }); }} />
         </Field>
-        <Field label="Qty"><Input type="number" inputMode="decimal" min="0" step={unit?.allowsFraction ? "0.001" : "1"} value={line.quantity} onChange={(e) => onChange({ quantity: e.target.value })} /></Field>
-        <Field label="Rate (Rs)"><Input type="number" inputMode="decimal" min="0" step="0.01" value={line.rate} readOnly={!perms.priceOverride && std?.rate != null} onChange={(e) => onChange({ rate: e.target.value })} className={priceChanged && line.variantId ? "border-warning" : ""} /></Field>
-        <Field label="Discount"><Input type="number" inputMode="decimal" min="0" step="0.01" value={line.discount} onChange={(e) => onChange({ discount: e.target.value })} /></Field>
-        <div className="flex items-end justify-between gap-2 md:justify-end">
-          <div className="pb-2 text-right"><p className="text-[11px] text-muted">Amount</p><p className="num whitespace-nowrap text-sm font-bold">{formatMoney(amount)}</p></div>
-          {onRemove && <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove line ${idx + 1}`} className="mb-0.5"><Trash2 className="size-4 text-danger" /></Button>}
+        <Field label="Rate (Rs)">
+          <Input type="number" inputMode="decimal" min="0" step="0.01" value={line.rate} readOnly={!perms.priceOverride && std?.rate != null} onChange={(e) => onChange({ rate: e.target.value })} className={`h-10 text-base ${priceChanged && line.variantId ? "border-warning" : ""}`} />
+        </Field>
+        <div className="flex items-end justify-between gap-2 sm:justify-end">
+          <div className="pb-2 text-right"><p className="text-[11px] text-muted">Amount</p><p className="num whitespace-nowrap text-base font-bold">{formatMoney(amount)}</p></div>
+          {onRemove && <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label={`Remove medicine ${idx + 1}`} className="mb-1"><Trash2 className="size-4 text-danger" /></Button>}
         </div>
       </div>
-      {line.variantId && priceChanged && perms.priceOverride && (
-        <div className="mt-2 grid gap-2 md:grid-cols-[1fr_2fr]">
-          <p className="text-xs text-warning">Standard rate {std?.rate ? formatMoney(std.rate) : "not set"} ({std?.source}). Changed price needs a reason (audited).</p>
-          <Input placeholder="Reason for price change" value={line.priceReason} onChange={(e) => onChange({ priceReason: e.target.value })} aria-label="Price change reason" />
+
+      {d && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
+          {!split ? (
+            <Field htmlFor={`batch-${idx}`} label="Batch" hint={usable.length === 0 ? "No stock of this medicine. Add stock first (Add stock → purchase)." : blockedCount ? `${blockedCount} expired/held batch(es) hidden — they cannot be sold.` : undefined}>
+              <Select id={`batch-${idx}`} value={single} onChange={(e) => pickSingle(e.target.value)} className={!single ? "border-accent ring-2 ring-accent/20" : ""}>
+                <option value="">— choose batch —</option>
+                {usable.map((b) => <option key={b.id} value={b.id}>{b.batchNo} · {Number((Number(b.available) / factor).toFixed(3))} left{b.expiryDate ? ` · exp ${formatDate(b.expiryDate)}` : ""}</option>)}
+                {perms.stockOverride && <option value="__none">Sell without stock (needs reason)</option>}
+              </Select>
+            </Field>
+          ) : <div />}
+          <div className="flex flex-wrap items-center gap-3 pb-1 text-xs">
+            {saleUnits.length > 1 && (
+              <label className="flex items-center gap-1">Unit
+                <select className="input h-8 w-28" value={line.unitId} onChange={(e) => { const u = e.target.value; onChange({ unitId: u, rate: d.prices[u]?.rate ?? "", allocations: [], priceReason: "" }); setSplit(false); }}>
+                  {saleUnits.map((u) => <option key={u.unitId} value={u.unitId}>{u.name}{u.factor !== "1" ? ` (×${Number(u.factor)})` : ""}</option>)}
+                </select>
+              </label>
+            )}
+            {!showDisc && <button type="button" className="link" onClick={() => setShowDisc(true)}>+ discount</button>}
+            {usable.length > 1 && <button type="button" className="link" onClick={() => { setSplit(!split); onChange({ allocations: [] }); }}>{split ? "use one batch" : "split between batches"}</button>}
+          </div>
         </div>
       )}
-      {d && (
+      {showDisc && <div className="mt-2 w-40"><Field label="Discount on this medicine (Rs)"><Input type="number" min="0" step="0.01" value={line.discount} onChange={(e) => onChange({ discount: e.target.value })} /></Field></div>}
+      {line.variantId && priceChanged && perms.priceOverride && (
+        <div className="mt-2 grid gap-2 md:grid-cols-[1fr_2fr]">
+          <p className="text-xs text-warning">Usual rate {std?.rate ? formatMoney(std.rate) : "not set"}. Write why the rate is different.</p>
+          <Input placeholder="Reason for different rate" value={line.priceReason} onChange={(e) => onChange({ priceReason: e.target.value })} aria-label="Reason for different rate" />
+        </div>
+      )}
+      {d && split && (
         <div className="mt-3 rounded-lg border border-line">
           <div className="flex items-center justify-between border-b border-line bg-slate-50 px-3 py-1.5 text-xs">
-            <span className="font-semibold text-slate-600">Select batches manually (quantities in {unit?.name ?? "units"})</span>
-            <span className={`num font-semibold ${Math.abs(remaining) < 1e-9 ? "text-success" : "text-warning"}`}>{Math.abs(remaining) < 1e-9 ? "Fully allocated" : `${remaining > 0 ? remaining : 0} left to allocate`}</span>
+            <span className="font-semibold text-slate-600">Quantity from each batch</span>
+            <span className={`num font-semibold ${Math.abs(remaining) < 1e-9 ? "text-success" : "text-warning"}`}>{Math.abs(remaining) < 1e-9 ? "Done" : `${remaining > 0 ? remaining : 0} still to choose`}</span>
           </div>
-          {d.batches.length === 0 && <p className="px-3 py-2 text-xs text-muted">No batches in stock for this medicine.</p>}
           <ul className="divide-y divide-line">
-            {d.batches.map((b) => {
+            {usable.map((b) => {
               const availInUnit = Number(b.available) / factor;
-              const blocked = b.expired || b.status !== "active";
               const val = allocFor(b.id);
-              const over = Number(val) > availInUnit;
               return (
-                <li key={b.id} className={`grid grid-cols-[1fr_auto] items-center gap-2 px-3 py-1.5 text-sm sm:grid-cols-[1fr_auto_auto] ${blocked ? "bg-slate-50 text-muted" : ""}`}>
-                  <div className="min-w-0">
-                    <span className="font-semibold">{b.batchNo}</span>
-                    <span className="ml-2 text-xs">exp {b.expiryDate ? formatDate(b.expiryDate) : "—"}</span>
-                    {b.expired && <Badge tone="danger" className="ml-2">Expired — blocked</Badge>}
-                    {b.status === "quarantined" && <Badge tone="warning" className="ml-2">Quarantined</Badge>}
-                    {perms.seeCost && "unitCost" in b && b.unitCost && <span className="ml-2 text-xs text-muted">cost {formatMoney(Number(b.unitCost) * factor)}</span>}
-                  </div>
-                  <span className="num text-xs">avail <strong>{Number(availInUnit.toFixed(3))}</strong></span>
-                  <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
-                    <Input aria-label={`Quantity from batch ${b.batchNo}`} type="number" inputMode="decimal" min="0" disabled={blocked} className={`h-8 w-20 ${over ? "border-warning" : ""}`} value={val} onChange={(e) => setAlloc(b.id, e.target.value)} />
-                    {!blocked && remaining > 0 && <Button type="button" size="sm" variant="secondary" onClick={() => setAlloc(b.id, String(Number(val || 0) + Math.min(remaining, Math.max(0, availInUnit - Number(val || 0))) || remaining))}>Use</Button>}
-                  </div>
+                <li key={b.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 px-3 py-1.5 text-sm">
+                  <span><strong>{b.batchNo}</strong> <span className="text-xs text-muted">exp {b.expiryDate ? formatDate(b.expiryDate) : "—"}</span></span>
+                  <span className="num text-xs">{Number(availInUnit.toFixed(3))} left</span>
+                  <Input aria-label={`Quantity from batch ${b.batchNo}`} type="number" inputMode="decimal" min="0" className={`h-8 w-20 ${Number(val) > availInUnit ? "border-warning" : ""}`} value={val} onChange={(e) => setAlloc(b.id, e.target.value)} />
                 </li>
               );
             })}
-            {perms.stockOverride && (
-              <li className="grid grid-cols-[1fr_auto] items-center gap-2 px-3 py-1.5 text-sm sm:grid-cols-[1fr_auto_auto]">
-                <span className="text-xs text-warning">Override: sell without a batch (cost unknown → provisional; creates a stock exception)</span>
-                <span />
-                <Input aria-label="Override quantity without batch" type="number" min="0" className="h-8 w-20" value={allocFor(null)} onChange={(e) => setAlloc(null, e.target.value)} />
-              </li>
-            )}
           </ul>
         </div>
       )}

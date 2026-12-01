@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LayoutDashboard, ShoppingCart, Receipt, Undo2, Users, Truck, PackagePlus, ClipboardList, PackageMinus, Pill, Boxes, ArrowLeftRight, SlidersHorizontal, AlarmClock, ShieldAlert, HandCoins, Landmark, Wallet, TrendingUp, BarChart3, Settings, UserCog, ScrollText, FileSpreadsheet, DatabaseBackup, UserPlus, Banknote, PanelLeftOpen, PanelLeftClose, Menu, Search, Plus, Bell, KeyRound, LogOut } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, Receipt, Undo2, Users, Truck, PackagePlus, ClipboardList, PackageMinus, Pill, Boxes, ArrowLeftRight, SlidersHorizontal, AlarmClock, ShieldAlert, HandCoins, Landmark, Wallet, TrendingUp, BarChart3, Settings, UserCog, ScrollText, FileSpreadsheet, DatabaseBackup, UserPlus, Banknote, MoreHorizontal, PanelLeftOpen, PanelLeftClose, Menu, Search, Plus, Bell, KeyRound, LogOut } from "lucide-react";
 import clsx from "clsx";
 import type { NavSection } from "@/lib/nav";
 
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = { LayoutDashboard, ShoppingCart, Receipt, Undo2, Users, Truck, PackagePlus, ClipboardList, PackageMinus, Pill, Boxes, ArrowLeftRight, SlidersHorizontal, AlarmClock, ShieldAlert, HandCoins, Landmark, Wallet, TrendingUp, BarChart3, Settings, UserCog, ScrollText, FileSpreadsheet, DatabaseBackup, UserPlus, Banknote };
+const ICONS: Record<string, React.ComponentType<{ className?: string }>> = { LayoutDashboard, ShoppingCart, Receipt, Undo2, Users, Truck, PackagePlus, ClipboardList, PackageMinus, Pill, Boxes, ArrowLeftRight, SlidersHorizontal, AlarmClock, ShieldAlert, HandCoins, Landmark, Wallet, TrendingUp, BarChart3, Settings, UserCog, ScrollText, FileSpreadsheet, DatabaseBackup, UserPlus, Banknote, MoreHorizontal };
 function Icon({ name, className }: { name: string; className?: string }) {
   const C = ICONS[name];
   return C ? <C className={className} /> : null;
@@ -57,16 +57,16 @@ export function Shell({ nav, user, alerts, quickActions, demo, children }: {
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-2 py-3">
-        {nav.map((s) => (
-          <div key={s.title} className="mb-3">
-            <p className={clsx("mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-soft/50", collapsed && "lg:hidden")}>{s.title}</p>
+        {nav.map((s) => {
+          const list = (
             <ul className="space-y-0.5">
               {s.items.map((i) => {
                 const active = isActive(i.href);
                 return (
                   <li key={i.href}>
-                    <Link href={i.href} title={collapsed ? i.label : undefined} aria-current={active ? "page" : undefined}
-                      className={clsx("flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-medium transition",
+                    <Link href={i.href} title={collapsed ? i.label : undefined} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)}
+                      className={clsx("flex items-center gap-2.5 rounded-lg px-2 font-medium transition",
+                        s.more ? "py-1.5 text-[13px]" : "py-2 text-sm",
                         active ? "bg-white/12 text-white shadow-[inset_2px_0_0_#6366F1]" : "text-slate-300 hover:bg-white/6 hover:text-white",
                         collapsed && "lg:justify-center lg:px-0")}>
                       <Icon name={i.icon} className="size-4 shrink-0" />
@@ -76,8 +76,26 @@ export function Shell({ nav, user, alerts, quickActions, demo, children }: {
                 );
               })}
             </ul>
-          </div>
-        ))}
+          );
+          if (s.more) {
+            const anyActive = s.items.some((i) => isActive(i.href));
+            return (
+              <details key={s.title} className="group mb-3 border-t border-white/10 pt-2" open={anyActive || undefined}>
+                <summary className={clsx("flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-semibold text-soft/70 hover:text-white", collapsed && "lg:justify-center")}>
+                  <Icon name="MoreHorizontal" className="size-4 shrink-0" />
+                  <span className={clsx(collapsed && "lg:hidden")}>More options</span>
+                </summary>
+                <div className="mt-1">{list}</div>
+              </details>
+            );
+          }
+          return (
+            <div key={s.title} className="mb-3">
+              <p className={clsx("mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-soft/50", collapsed && "lg:hidden")}>{s.title}</p>
+              {list}
+            </div>
+          );
+        })}
       </div>
       <button onClick={toggle} className="hidden h-10 shrink-0 items-center justify-center gap-2 border-t border-white/10 text-xs text-slate-400 hover:text-white lg:flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
         {collapsed ? <PanelLeftOpen className="size-4" /> : <><PanelLeftClose className="size-4" /> Collapse</>}

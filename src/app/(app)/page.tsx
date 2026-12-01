@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, Banknote, CalendarDays, HandCoins, Landmark, PackagePlus, ShoppingCart, TrendingUp, UserPlus, Wallet, AlertTriangle, Boxes } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Banknote, CalendarDays, HandCoins, Landmark, PackagePlus, ShoppingCart, TrendingUp, UserPlus, Wallet, AlertTriangle, Boxes, Pill } from "lucide-react";
 import { requireUser } from "@/server/auth";
 import { dashboardData } from "@/server/queries/dashboard";
 import { stockAlerts } from "@/server/queries/alerts";
@@ -28,14 +28,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <h1 className="text-xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted">{d.counts.customers} customers · {d.counts.suppliers} suppliers · balances include opening balances</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {s.permissions.has("sales.create") && <ButtonLink href="/pos"><ShoppingCart className="size-4" />New sale</ButtonLink>}
-          {s.permissions.has("purchases.create") && <ButtonLink href="/purchases/new" variant="secondary"><PackagePlus className="size-4" />Purchase</ButtonLink>}
-          {s.permissions.has("payments.receive") && <ButtonLink href="/payments/new?kind=receipt" variant="secondary"><HandCoins className="size-4" />Receipt</ButtonLink>}
-          {s.permissions.has("customers.manage") && <ButtonLink href="/customers/new" variant="secondary"><UserPlus className="size-4" />Customer</ButtonLink>}
-          {s.permissions.has("expenses.manage") && <ButtonLink href="/expenses/new" variant="secondary"><Wallet className="size-4" />Expense</ButtonLink>}
-        </div>
       </div>
+
+      {/* Big action tiles: the four things done every day */}
+      <section aria-label="What do you want to do?" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          s.permissions.has("sales.create") && { href: "/pos", icon: <ShoppingCart className="size-7" />, title: "New bill", sub: "Sell medicines to a customer", main: true },
+          s.permissions.has("products.manage") && { href: "/products?add=1", icon: <Pill className="size-7" />, title: "Add medicine", sub: "Name, rate and stock" },
+          s.permissions.has("purchases.create") && { href: "/purchases/new", icon: <PackagePlus className="size-7" />, title: "Add stock", sub: "Medicines bought from supplier" },
+          s.permissions.has("payments.receive") && { href: "/payments/new?kind=receipt", icon: <HandCoins className="size-7" />, title: "Receive payment", sub: "Money from a customer" },
+        ].filter(Boolean).map((t) => { const x = t as { href: string; icon: React.ReactNode; title: string; sub: string; main?: boolean }; return (
+          <Link key={x.href} href={x.href} className={`flex items-center gap-3 rounded-xl border p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${x.main ? "border-primary bg-primary text-white" : "border-line bg-white hover:border-primary"}`}>
+            <span className={`grid size-12 shrink-0 place-items-center rounded-lg ${x.main ? "bg-white/15" : "bg-soft/40 text-primary"}`}>{x.icon}</span>
+            <span className="min-w-0"><span className="block text-base font-bold">{x.title}</span><span className={`block text-xs ${x.main ? "text-white/80" : "text-muted"}`}>{x.sub}</span></span>
+          </Link>
+        ); })}
+      </section>
 
       {/* Today strip */}
       <section className="grid overflow-hidden rounded-xl bg-navy text-white sm:grid-cols-2 xl:grid-cols-4" aria-label="Today">

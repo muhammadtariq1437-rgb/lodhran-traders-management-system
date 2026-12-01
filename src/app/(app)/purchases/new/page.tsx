@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   }
   return (
     <div>
-      <PageHeader title={correction ? `Correct purchase ${correction.number}` : "New purchase"} crumbs={[{ href: "/purchases", label: "Purchases" }, { label: correction ? "Correct" : "New" }]} description="Each line creates a batch with its actual landed cost. Payable, stock, payment and journal post atomically." />
+      <PageHeader title={correction ? `Correct purchase ${correction.number}` : "Add stock (purchase)"} crumbs={[{ href: "/purchases", label: "Purchase bills" }, { label: correction ? "Correct" : "New" }]} description="Enter the supplier bill: medicine, batch number, expiry, quantity and rate. The stock goes up when you save." />
       {blocked ? <Alert tone="danger">{blocked}</Alert> : <PurchaseForm accounts={accounts} methods={methods} today={todayPK()} taxEnabled={settings.tax.enabled} initial={initial} correction={correction} presetSupplier={preset} />}
     </div>
   );

@@ -10,12 +10,12 @@ export default async function Page() {
   const s = await requireUser("data.import");
   return (
     <div className="space-y-4">
-      <PageHeader title="Import / export" crumbs={[{ label: "Administration" }, { label: "Import / export" }]} description="Imports are previewed and validated before anything is saved. Exports respect your role's permissions and neutralise spreadsheet formulas." />
+      <PageHeader title="Import / export" crumbs={[{ label: "Administration" }, { label: "Import / export" }]} description="Imports are previewed and validated before anything is saved. Downloads respect your role's permissions." />
       <Card title="Import from Excel / CSV"><ImportClient kinds={Object.entries(IMPORT_KINDS).map(([key, v]) => ({ key, label: v.label }))} /></Card>
       {s.permissions.has("data.export") && (
-        <Card title="Export to Excel">
+        <Card title="Download as PDF">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {EXPORTS.map(([k, l]) => <a key={k} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium hover:bg-slate-50" href={`/api/export/${k}?period=12m`}><FileSpreadsheet className="size-4 text-success" />{l}</a>)}
+            {EXPORTS.map(([k, l]) => <a key={k} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium hover:bg-slate-50" href={`/api/pdf/report/${k}?period=12m`} target="_blank" rel="noopener"><FileSpreadsheet className="size-4 text-primary" />{l}</a>)}
           </div>
           <p className="mt-2 text-xs text-muted">Period exports default to the last 12 months; use the filters on each list or report page for other ranges.</p>
         </Card>

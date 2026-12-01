@@ -144,7 +144,6 @@ export async function PartyDetail({ kind, s, id, sp }: { kind: Kind; s: SessionU
           <h2 className="text-sm font-semibold">Ledger statement</h2>
           <div className="flex gap-2">
             <a className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold hover:bg-slate-50" href={`/api/pdf/${kind}-statement/${id}?${statementQs}&size=A4`} target="_blank" rel="noopener"><FileText className="size-3.5" />PDF</a>
-            <a className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold hover:bg-slate-50" href={`/api/export/statement?kind=${kind}&id=${id}&${statementQs}`}>Excel</a>
           </div>
         </header>
         <FilterBar search={false} period defaultPeriod="12m" />

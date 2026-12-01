@@ -29,18 +29,38 @@ test("wrong password is rejected", async ({ page }) => {
   await expect(page.getByText(/Invalid username or password|Too many failed attempts/)).toBeVisible();
 });
 
-test("owner posts a walk-in cash sale through the POS with manual batch selection", async ({ page }) => {
+test("owner makes a walk-in cash bill: medicine, batch, save", async ({ page }) => {
   await login(page, OWNER);
   await page.goto("/pos");
-  await page.getByPlaceholder("Search medicine, SKU or barcode…").first().click();
-  await page.getByPlaceholder("Search medicine, SKU or barcode…").first().fill("Product C");
+  await page.getByPlaceholder("Type medicine name…").first().click();
+  await page.getByPlaceholder("Type medicine name…").first().fill("Product C");
   await page.getByRole("option", { name: /Demo Poultry Product C/ }).first().click();
-  await expect(page.getByText("Select batches manually")).toBeVisible();
-  await page.getByRole("button", { name: "Use" }).first().click();
-  await expect(page.getByText("Fully allocated")).toBeVisible();
-  await page.getByRole("button", { name: "Post sale" }).click();
+  const batch = page.getByLabel("Batch");
+  await expect(batch).toBeVisible();
+  await batch.selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Save bill" }).click();
   await expect(page.getByRole("dialog")).toContainText(/INV-\d+/);
   await expect(page.getByRole("dialog")).toContainText("Grand balance");
+});
+
+test("owner adds a medicine with a rate in one step and sees it ready to sell", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/products?add=1");
+  const dlg = page.getByRole("dialog");
+  const name = `E2E Tonic ${Date.now()}`;
+  await dlg.getByLabel("Medicine name").fill(name);
+  await dlg.getByLabel(/Sale rate/).fill("650");
+  await dlg.getByRole("button", { name: /Save/ }).click();
+  await expect(page.getByText("Medicine saved")).toBeVisible();
+  await page.goto(`/products?q=${encodeURIComponent(name)}`);
+  await expect(page.getByRole("row", { name: new RegExp(name) })).toContainText("650");
+});
+
+test("no Excel buttons are shown, only PDF", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/sales");
+  await expect(page.getByRole("link", { name: "PDF" })).toBeVisible();
+  await expect(page.getByText("Excel", { exact: true })).toHaveCount(0);
 });
 
 test("sales staff cannot see profit, costs or exports, even by direct URL", async ({ page }) => {
