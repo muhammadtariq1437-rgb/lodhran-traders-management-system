@@ -83,7 +83,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
     };
     start(async () => {
       const r = correction ? await correctPurchaseAction(correction.id, reason, payload) : await postPurchaseAction(payload);
-      if (r.ok) { const d = r.data as { id: string; number: string }; setDone(d); toast("success", `${d.number} posted.`); router.refresh(); }
+      if (r.ok) { const d = r.data as { id: string; number: string }; setDone(d); toast("success", `Stock added (${d.number}).`); router.refresh(); }
       else { setError(r.error); toast("error", r.error); }
     });
   }
@@ -91,11 +91,11 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
   if (done) return (
     <div className="card mx-auto max-w-lg p-6 text-center">
       <CheckCircle2 className="mx-auto mb-2 size-10 text-success" />
-      <p className="text-lg font-bold">{done.number} posted</p>
-      <p className="text-sm text-muted">Stock, batches, supplier payable and journal were saved together.</p>
+      <p className="text-lg font-bold">Stock added · {done.number}</p>
+      <p className="text-sm text-muted">The medicines are now in stock and the supplier balance is updated.</p>
       <div className="mt-4 flex justify-center gap-2">
         <Link className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-semibold" href={`/purchases/${done.id}`}>Open purchase</Link>
-        <Button onClick={() => { setDone(null); setLines([blank()]); setIdem(key()); setInvNo(""); setFreight("0"); setPaid("0"); setInvoiceDiscount("0"); setTax("0"); }}>New purchase</Button>
+        <Button onClick={() => { setDone(null); setLines([blank()]); setIdem(key()); setInvNo(""); setFreight("0"); setPaid("0"); setInvoiceDiscount("0"); setTax("0"); }}>Add more stock</Button>
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
           {balance !== null && <p className="text-sm md:col-span-4">Current payable to this supplier: <strong className="num">{formatMoney(balance)}</strong></p>}
         </section>
         <section className="card">
-          <header className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-sm font-semibold">Medicines received</h2><Button size="sm" variant="secondary" type="button" onClick={() => setLines((l) => [...l, blank()])}><Plus className="size-4" />Add line</Button></header>
+          <header className="flex items-center justify-between border-b border-line px-4 py-3"><h2 className="text-sm font-semibold">Medicines received</h2><Button size="sm" variant="secondary" type="button" onClick={() => setLines((l) => [...l, blank()])}><Plus className="size-4" />Add another medicine</Button></header>
           <div className="divide-y divide-line">
             {lines.map((l, i) => {
               const unit = l.detail?.units.find((u) => u.unitId === l.unitId);
@@ -119,24 +119,22 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
               const fr = idx >= 0 ? calc.capital[idx] : D(0);
               return (
                 <div key={l.key} className="p-4">
-                  <div className="grid gap-2 md:grid-cols-[minmax(170px,1fr)_100px_80px_100px_80px_auto]">
+                  <div className="grid gap-2 md:grid-cols-[minmax(150px,1fr)_90px_80px_100px_auto]">
                     <Field label={`Medicine ${i + 1}`}><Combobox value={l.variantId} selectedLabel={l.label} search={(q) => searchVariants(q, "purchase")} onChange={async (v, o) => {
                       if (!v) return upd(l.key, { variantId: null });
                       const d = await variantDetail(v, null);
                       if (d) upd(l.key, { variantId: v, label: o?.label, detail: d, unitId: d.baseUnitId, rate: d.defaultPurchaseRate ? String(Number(d.defaultPurchaseRate)) : "", saleRate: d.prices[d.baseUnitId]?.rate ?? "" });
                     }} /></Field>
                     <Field label="Unit"><Select value={l.unitId} disabled={!l.detail} onChange={(e) => upd(l.key, { unitId: e.target.value })}>{l.detail?.units.filter((u) => u.forPurchase).map((u) => <option key={u.unitId} value={u.unitId}>{u.name}{u.factor !== "1" ? ` (×${Number(u.factor)})` : ""}</option>)}</Select></Field>
-                    <Field label="Qty"><Input type="number" min="0" step={unit?.allowsFraction ? "any" : "1"} value={l.quantity} onChange={(e) => upd(l.key, { quantity: e.target.value })} /></Field>
-                    <Field label="Rate (Rs)"><Input type="number" min="0" step="0.01" value={l.rate} onChange={(e) => upd(l.key, { rate: e.target.value })} /></Field>
-                    <Field label="Discount"><Input type="number" min="0" step="0.01" value={l.discount} onChange={(e) => upd(l.key, { discount: e.target.value })} /></Field>
+                    <Field label="Quantity"><Input type="number" min="0" step={unit?.allowsFraction ? "any" : "1"} value={l.quantity} onChange={(e) => upd(l.key, { quantity: e.target.value })} /></Field>
+                    <Field label="Buying rate (Rs)"><Input type="number" min="0" step="0.01" value={l.rate} onChange={(e) => upd(l.key, { rate: e.target.value })} /></Field>
                     <div className="flex items-end justify-between gap-2 md:justify-end"><div className="pb-2 text-right"><p className="text-[11px] text-muted">Net</p><p className="num whitespace-nowrap text-sm font-bold">{formatMoney(net)}</p></div>
                       {lines.length > 1 && <Button type="button" variant="ghost" size="sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="size-4 text-danger" /></Button>}</div>
                   </div>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-4">
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
                     <Field label="Batch no." required><Input value={l.batchNo} onChange={(e) => upd(l.key, { batchNo: e.target.value })} /></Field>
                     <Field label="Expiry"><Input type="date" min={date} value={l.expiryDate} onChange={(e) => upd(l.key, { expiryDate: e.target.value })} /></Field>
-                    <Field label="Mfg date"><Input type="date" max={date} value={l.mfgDate} onChange={(e) => upd(l.key, { mfgDate: e.target.value })} /></Field>
-                    <Field label={`Sale rate per ${unit?.name ?? "unit"}`} hint={fr.gt(0) ? `Capitalized freight on this line: ${formatMoney(fr)}` : undefined}><Input type="number" min="0" step="0.01" value={l.saleRate} onChange={(e) => upd(l.key, { saleRate: e.target.value })} /></Field>
+                                        <Field label={`Selling rate per ${unit?.name ?? "unit"}`} hint={fr.gt(0) ? `Capitalized freight on this line: ${formatMoney(fr)}` : undefined}><Input type="number" min="0" step="0.01" value={l.saleRate} onChange={(e) => upd(l.key, { saleRate: e.target.value })} /></Field>
                   </div>
                 </div>
               );
@@ -149,8 +147,9 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
         </section>
       </div>
       <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
-        <section className="card space-y-2.5 p-4">
-          <h2 className="text-sm font-semibold">Charges</h2>
+        <details className="card space-y-2.5 p-4" open={Number(invoiceDiscount) > 0 || Number(tax) > 0 || Number(freight) > 0 || undefined}>
+          <summary className="cursor-pointer text-sm font-semibold text-primary">Discount, tax or freight (optional)</summary>
+          <div className="mt-2.5 space-y-2.5">
           <Field label="Invoice discount (Rs)"><Input type="number" min="0" step="0.01" value={invoiceDiscount} onChange={(e) => setInvoiceDiscount(e.target.value)} /></Field>
           {taxEnabled && <Field label="Tax on purchase (Rs)" hint="Added to stock cost."><Input type="number" min="0" step="0.01" value={tax} onChange={(e) => setTax(e.target.value)} /></Field>}
           <Field label="Freight / bilty (Rs)"><Input type="number" min="0" step="0.01" value={freight} onChange={(e) => setFreight(e.target.value)} /></Field>
@@ -165,9 +164,10 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
               <p className="text-xs text-muted">Freight is recorded once — either in stock cost or as an expense, never both.</p>
             </div>
           )}
-        </section>
+          </div>
+        </details>
         <section className="card space-y-2.5 p-4">
-          <h2 className="text-sm font-semibold">Payment to supplier</h2>
+          <h2 className="text-sm font-semibold">Did you pay the supplier?</h2>
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Payment type">
             {(["cash", "credit", "partial"] as const).map((t) => <button key={t} type="button" role="radio" aria-checked={paymentType === t} onClick={() => setPaymentType(t)} className={`rounded-md py-1.5 text-sm font-semibold capitalize ${paymentType === t ? "bg-white text-primary shadow-sm" : "text-slate-600"}`}>{t}</button>)}
           </div>
@@ -183,7 +183,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
             <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatMoney(calc.subtotal)}</dd></div>
             <div className="flex justify-between font-bold"><dt>Payable to supplier</dt><dd>{formatMoney(calc.total)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Paid now</dt><dd>{formatMoney(effPaid)}</dd></div>
-            <div className="flex justify-between rounded-lg bg-navy px-3 py-2 font-bold text-white"><dt>Balance on invoice</dt><dd>{formatMoney(calc.total.minus(effPaid))}</dd></div>
+            <div className="flex justify-between rounded-lg bg-navy px-3 py-2 font-bold text-white"><dt>Still owed to supplier</dt><dd>{formatMoney(calc.total.minus(effPaid))}</dd></div>
           </dl>
           {issues.length > 0 && <ul className="space-y-1 text-xs text-warning">{issues.map((x) => <li key={x} className="flex gap-1.5"><AlertTriangle className="mt-0.5 size-3 shrink-0" />{x}</li>)}</ul>}
           {error && <p className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-red-900" role="alert">{error}</p>}

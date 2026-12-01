@@ -12,7 +12,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
   }, [open]);
   return (
     <dialog ref={ref} onClose={onClose} onCancel={onClose} aria-label={title}
-      className={`m-auto w-[min(96vw,${wide ? "860px" : "520px"})] max-w-none rounded-xl border border-line p-0 shadow-2xl backdrop:bg-navy/40 backdrop:backdrop-blur-[1px]`}
+      className={`m-auto text-left font-normal w-[min(96vw,${wide ? "860px" : "520px"})] max-w-none rounded-xl border border-line p-0 shadow-2xl backdrop:bg-navy/40 backdrop:backdrop-blur-[1px]`}
       style={{ width: `min(96vw, ${wide ? 860 : 520}px)` }}>
       {open && (
         <div className="flex max-h-[88vh] flex-col">

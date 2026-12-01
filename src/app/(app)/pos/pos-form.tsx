@@ -173,7 +173,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
   if (!lines.some((l) => l.variantId)) issues.push("Choose a medicine to start the bill.");
   if (correction && correctionReason.trim().length < 3) issues.push("Give a reason for this correction.");
 
-  const creditWarn = summary?.creditLimit && !("error" in calc) && calc.grandBalance.gt(D(summary.creditLimit));
+  const creditWarn = Number(summary?.creditLimit) > 0 && summary?.creditLimit && !("error" in calc) && calc.grandBalance.gt(D(summary.creditLimit));
 
   function submit() {
     setError(null);
@@ -222,7 +222,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           {summary && (
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
               <span>Previous balance: <strong className={`num ${D(summary.balance).gt(0) ? "text-ink" : D(summary.balance).lt(0) ? "text-success" : ""}`}>{formatMoney(summary.balance)}</strong> {D(summary.balance).lt(0) && <Badge tone="success">advance</Badge>}</span>
-              {summary.creditLimit && <span>Credit limit: <strong className="num">{formatMoney(summary.creditLimit)}</strong></span>}
+              {Number(summary.creditLimit) > 0 && <span>Credit limit: <strong className="num">{formatMoney(summary.creditLimit)}</strong></span>}
               {summary.open.length > 0 && <span className="text-muted">{summary.open.length} open invoice(s)</span>}
               {summary.walkIn && <Badge tone="info">Walk-in: cash only</Badge>}
             </div>
@@ -321,10 +321,10 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
           <div className="space-y-4">
             <div className="flex items-center gap-3 rounded-lg bg-success-bg p-3 text-green-900"><CheckCircle2 className="size-6" /><div><p className="font-semibold">{done.number}</p><p className="text-sm">Total {formatMoney(done.total)} · Grand balance {formatMoney(done.grand)}</p></div></div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <a className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/sale/${done.id}?size=A4`} target="_blank" rel="noopener"><Printer className="size-4" />A4</a>
-              <a className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/sale/${done.id}?size=A5`} target="_blank" rel="noopener"><FileText className="size-4" />A5</a>
-              <Link className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/sales/${done.id}#share`}><MessageCircle className="size-4" />Share</Link>
-              <Link className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/sales/${done.id}`}>Open</Link>
+              <a className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/sale/${done.id}?size=A4`} target="_blank" rel="noopener"><Printer className="size-4" />Print A4</a>
+              <a className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/sale/${done.id}?size=A5`} target="_blank" rel="noopener"><FileText className="size-4" />Print small</a>
+              <Link className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/sales/${done.id}#share`}><MessageCircle className="size-4" />WhatsApp</Link>
+              <Link className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line text-sm font-semibold hover:bg-slate-50" href={`/sales/${done.id}`}>Open bill</Link>
             </div>
             <Button className="w-full" size="lg" onClick={reset}>Make another bill</Button>
           </div>

@@ -28,7 +28,7 @@ export const partySchema = z.object({
 });
 export const customerSchema = partySchema.extend({
   farmName: optText(120),
-  creditLimit: z.coerce.number().nonnegative().optional().nullable(),
+  creditLimit: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().nonnegative().nullable()).optional(),
 });
 export const supplierSchema = partySchema;
 

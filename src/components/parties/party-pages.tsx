@@ -101,7 +101,7 @@ export async function PartyDetail({ kind, s, id, sp }: { kind: Kind; s: SessionU
       <PageHeader title={party.name} crumbs={[{ href: c.base, label: c.title }, { label: party.code }]}
         description={<span className="flex flex-wrap items-center gap-2">{party.code}<StatusBadge status={party.status} />{[party.phone, party.city].filter(Boolean).join(" · ")}</span>}
         actions={<>
-          {kind === "customer" && s.permissions.has("sales.create") && party.status === "active" && <ButtonLink href="/pos"><ShoppingCart className="size-4" />New sale</ButtonLink>}
+          {kind === "customer" && s.permissions.has("sales.create") && party.status === "active" && <ButtonLink href="/pos"><ShoppingCart className="size-4" />New bill</ButtonLink>}
           {kind === "supplier" && s.permissions.has("purchases.create") && <ButtonLink href={`/purchases/new?supplier=${id}`}><PackagePlus className="size-4" />New purchase</ButtonLink>}
           {kind === "customer" && s.permissions.has("payments.receive") && <ButtonLink variant="secondary" href={`/payments/new?kind=receipt&party=${id}`}><HandCoins className="size-4" />Receive</ButtonLink>}
           {kind === "supplier" && s.permissions.has("payments.pay") && <ButtonLink variant="secondary" href={`/payments/new?kind=supplier_payment&party=${id}`}><Banknote className="size-4" />Pay</ButtonLink>}
