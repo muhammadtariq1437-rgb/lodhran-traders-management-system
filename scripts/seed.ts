@@ -5,7 +5,7 @@
  * Generated passwords are printed ONCE to this console and never stored in plain text.
  */
 import "dotenv/config";
-import { db, sqlClient } from "../src/db";
+import { db, schema, sqlClient } from "../src/db";
 import { setupOrganization, createUserTx } from "../src/server/master/setup";
 import { generatePassword } from "../src/server/master/password";
 import { seedDemoData } from "../src/server/demo/demo";
@@ -25,9 +25,13 @@ async function main() {
   const ownerPw = process.env.SEED_OWNER_PASSWORD || generatePassword();
   const staffPw = process.env.SEED_STAFF_PASSWORD || generatePassword();
   const { org, branch, ctx } = await db.transaction(async (tx) => {
-    const r = await setupOrganization(tx, { name: "Lodhran Traders", demo: demo || process.env.APP_ENV !== "production" });
+    const r = await setupOrganization(tx, {
+      name: "Lodhran Traders", demo: demo || process.env.APP_ENV !== "production", legacyBrand: true,
+      business: { representative: "Dr M Faheem", phones: ["0304-4294952", "0340-8883009"], tagline: "Dealers in All Kinds of Poultry Medicines" },
+    });
     const owner = await createUserTx(tx, r.org.id, { name: "Dr M Faheem", username: ownerUser, password: ownerPw, roleKey: "owner" });
     await createUserTx(tx, r.org.id, { name: "Sales Staff", username: staffUser, password: staffPw, roleKey: "sales" });
+    await tx.insert(schema.subscriptions).values({ organizationId: r.org.id, plan: "founder", billing: "free", price: "0", status: "active", notes: "First client (founder plan)" });
     return { ...r, ctx: { ...r.ctx, userId: owner.id } };
   });
   if (demo) {

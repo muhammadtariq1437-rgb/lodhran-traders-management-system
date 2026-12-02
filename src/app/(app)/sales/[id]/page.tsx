@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signOff } from "@/server/saas/branding";
 import { say, sayAction } from "@/lib/words";
 import { notFound } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -41,7 +42,7 @@ export default async function SaleDetail({ params }: { params: Promise<{ id: str
   const impact = sale.status === "posted" && s.permissions.has("sales.correct") ? await saleVoidImpact(db, { organizationId: s.organizationId, branchId: s.branchId, userId: s.userId, permissions: s.permissions }, id) : null;
   const unitName = (uid: string) => units.find((u) => u.id === uid)?.name ?? "";
   const snap = sale.snapshot as { customer?: { name?: string } } | null;
-  const summary = `${customer.name}, invoice ${sale.number} dated ${formatDate(sale.date)}: total ${formatMoney(sale.total)}, paid ${formatMoney(sale.paid)}, previous balance ${formatMoney(sale.previousBalance)}, grand balance ${formatMoney(sale.grandBalance)}. — Lodhran Traders, Dr M Faheem 0304-4294952`;
+  const summary = `${customer.name}, invoice ${sale.number} dated ${formatDate(sale.date)}: total ${formatMoney(sale.total)}, paid ${formatMoney(sale.paid)}, previous balance ${formatMoney(sale.previousBalance)}, grand balance ${formatMoney(sale.grandBalance)}. — ${await signOff(s.organizationId)}`;
 
   return (
     <div className="space-y-4">

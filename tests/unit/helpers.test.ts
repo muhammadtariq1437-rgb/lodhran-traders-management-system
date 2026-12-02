@@ -43,6 +43,6 @@ describe("formatting & settings", () => {
     expect(s.tax.enabled).toBe(false);
     expect(s.tax.defaultRatePercent).toBe(0);
     expect(s.business.address).toBe("");
-    expect(s.business.phones).toEqual(["0304-4294952", "0340-8883009"]);
+    expect(s.business.phones).toEqual([]);
   });
 });

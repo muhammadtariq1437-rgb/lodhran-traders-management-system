@@ -8,9 +8,11 @@ import { useToast } from "./toast";
 import { Dialog } from "./dialog";
 
 /** Simple form → server action bridge with inline errors, toast, and optional redirect. */
-export function ActionForm({ action, children, submitLabel = "Save", redirectTo, onDone, className, resetOnSuccess, secondary }: {
+export function ActionForm({ action, children, submitLabel = "Save", redirectTo, hardRedirectTo, onDone, className, resetOnSuccess, secondary }: {
   action: (fd: FormData) => Promise<ActionResult<{ id?: string } | unknown>>;
   children: ReactNode; submitLabel?: string; redirectTo?: string | ((data: unknown) => string); onDone?: (data: unknown) => void; className?: string; resetOnSuccess?: boolean; secondary?: ReactNode;
+  /** Full page load after success (used when the whole page frame must change, e.g. after the first password change). */
+  hardRedirectTo?: string;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +33,8 @@ export function ActionForm({ action, children, submitLabel = "Save", redirectTo,
             toast("success", res.message ?? "Saved.");
             if (resetOnSuccess) form.reset();
             onDone?.(res.data);
-            if (redirectTo) router.push(typeof redirectTo === "function" ? redirectTo(res.data) : redirectTo);
+            if (hardRedirectTo) setTimeout(() => window.location.assign(hardRedirectTo), 600);
+            else if (redirectTo) router.push(typeof redirectTo === "function" ? redirectTo(res.data) : redirectTo);
             else router.refresh();
           } else {
             setError(res.error); setFieldErrors(res.fieldErrors ?? {});

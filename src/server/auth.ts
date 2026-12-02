@@ -36,7 +36,7 @@ async function clientIp() {
 }
 
 /** Throttle: max 5 failed attempts per username+IP in 15 minutes. */
-export async function login(username: string, password: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function login(username: string, password: string): Promise<{ ok: true; mustChangePassword: boolean } | { ok: false; error: string }> {
   const ip = await clientIp();
   const key = `${username.toLowerCase()}|${ip}`;
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.loginAttempts)
@@ -62,7 +62,7 @@ export async function login(username: string, password: string): Promise<{ ok: t
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400,
   });
-  return { ok: true };
+  return { ok: true, mustChangePassword: user.mustChangePassword };
 }
 
 export async function logout() {

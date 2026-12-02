@@ -5,6 +5,12 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const open = pathname === "/login" || pathname.startsWith("/api/health") || pathname.startsWith("/_next") || pathname.startsWith("/brand/") || pathname === "/icon.svg" || pathname === "/favicon.ico";
   if (open) return NextResponse.next();
+  // The software owner's admin area uses its own cookie and its own login page.
+  if (pathname === "/admin/login") return NextResponse.next();
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    if (!req.cookies.get("lt_admin")?.value) { const url = req.nextUrl.clone(); url.pathname = "/admin/login"; url.search = ""; return NextResponse.redirect(url); }
+    return NextResponse.next();
+  }
   if (!req.cookies.get("lt_session")?.value) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const url = req.nextUrl.clone();

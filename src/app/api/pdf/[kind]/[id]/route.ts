@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getBrandAssets } from "@/server/saas/branding";
 import { db } from "@/db";
 import { getSession } from "@/server/auth";
 import { getSettings } from "@/server/core/settings";
@@ -37,7 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
       }
       default: return NextResponse.json({ error: "Unknown document" }, { status: 404 });
     }
-    const buf = await renderPdf(spec, settings);
+    const buf = await renderPdf(spec, settings, await getBrandAssets(s.organizationId));
     const name = `${(spec.number ?? spec.title).replace(/[^A-Za-z0-9-]+/g, "_")}.pdf`;
     return new NextResponse(new Uint8Array(buf), {
       headers: {

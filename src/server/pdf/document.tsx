@@ -1,5 +1,3 @@
-import path from "node:path";
-import fs from "node:fs";
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { AppSettings } from "@/lib/settings-schema";
 
@@ -25,14 +23,6 @@ export type PdfSpec = {
 
 const NAVY = "#111C36", PRIMARY = "#243B80", SECONDARY = "#354A91", SOFT = "#C7D2FE", MUTED = "#64748B", LINE = "#E2E8F0";
 
-const assetCache = new Map<string, Buffer | null>();
-function asset(file: string) {
-  if (!assetCache.has(file)) {
-    const p = path.join(process.cwd(), "public", "brand", file);
-    assetCache.set(file, fs.existsSync(p) ? fs.readFileSync(p) : null);
-  }
-  return assetCache.get(file) ?? null;
-}
 
 function makeStyles(size: "A4" | "A5") {
   const s = size === "A5" ? 0.82 : 1;
@@ -65,10 +55,12 @@ function makeStyles(size: "A4" | "A5") {
   });
 }
 
-function DocumentPdf({ spec, settings }: { spec: PdfSpec; settings: AppSettings }) {
+export type PdfBrand = { logo: Buffer | null; stamp: Buffer | null };
+
+function DocumentPdf({ spec, settings, brand }: { spec: PdfSpec; settings: AppSettings; brand: PdfBrand }) {
   const st = makeStyles(spec.size);
-  const logo = asset("icon-512.png");
-  const stamp = spec.showStamp ? asset("stamp.png") : null;
+  const logo = brand.logo;
+  const stamp = spec.showStamp ? brand.stamp : null;
   const b = settings.business;
   const totalWidth = spec.columns.reduce((a, c) => a + c.width, 0);
   const pct = (w: number) => `${(w / totalWidth) * 100}%`;
@@ -151,6 +143,6 @@ function DocumentPdf({ spec, settings }: { spec: PdfSpec; settings: AppSettings 
   );
 }
 
-export async function renderPdf(spec: PdfSpec, settings: AppSettings): Promise<Buffer> {
-  return renderToBuffer(<DocumentPdf spec={spec} settings={settings} />);
+export async function renderPdf(spec: PdfSpec, settings: AppSettings, brand: PdfBrand = { logo: null, stamp: null }): Promise<Buffer> {
+  return renderToBuffer(<DocumentPdf spec={spec} settings={settings} brand={brand} />);
 }

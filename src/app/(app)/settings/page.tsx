@@ -5,6 +5,7 @@ import { getSettings } from "@/server/core/settings";
 import { Alert, Badge, Card, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { ActionForm } from "@/components/client/forms";
 import { addLookupAction, saveSettingsAction } from "./actions";
+import { BrandUpload } from "./brand-upload";
 
 export const metadata = { title: "Business settings" };
 
@@ -17,10 +18,20 @@ export default async function Page() {
     db.select().from(schema.paymentMethods).where(eq(schema.paymentMethods.organizationId, s.organizationId)),
   ]);
   const P = st.documents.prefixes;
+  const assets = await db.select({ kind: schema.orgAssets.kind, updatedAt: schema.orgAssets.updatedAt }).from(schema.orgAssets).where(eq(schema.orgAssets.organizationId, s.organizationId));
+  const org = await db.query.organizations.findFirst({ where: eq(schema.organizations.id, s.organizationId) });
+  const has = (k: string) => assets.some((a) => a.kind === k) || !!org?.legacyBrand;
+  const ver = (k: string) => String(assets.find((a) => a.kind === k)?.updatedAt?.getTime() ?? 0);
   return (
     <div className="space-y-4">
       <PageHeader title="Business settings" crumbs={[{ label: "Administration" }, { label: "Settings" }]} description="Changes apply to new bills only. Old bills stay as they were." />
       <div className="grid gap-4 xl:grid-cols-2">
+        <Card title="Logo & stamp (printed on bills)" className="xl:col-span-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <BrandUpload kind="logo" label="Shop logo" hint="PNG or JPG, under 500 KB. Shows in the menu and at the top of bills." has={has("logo")} version={ver("logo")} />
+            <BrandUpload kind="stamp" label="Shop stamp" hint="PNG with a clear background works best. Prints at the bottom of bills." has={has("stamp")} version={ver("stamp")} />
+          </div>
+        </Card>
         <Card title="Business profile">
           <ActionForm action={saveSettingsAction.bind(null, "business")}>
             <div className="grid gap-3 sm:grid-cols-2">

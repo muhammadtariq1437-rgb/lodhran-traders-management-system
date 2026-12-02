@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signOff } from "@/server/saas/branding";
 import { notFound } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
 import { FileText, HandCoins, Pencil, ShoppingCart, Users, Truck, PackagePlus, Banknote } from "lucide-react";
@@ -94,7 +95,8 @@ export async function PartyDetail({ kind, s, id, sp }: { kind: Kind; s: SessionU
   const balance = all.closing;
   const statementQs = new URLSearchParams({ period: p.key, from: p.from, to: p.to }).toString();
   const cust = party as typeof schema.customers.$inferSelect;
-  const waText = `${party.name}, your balance with Lodhran Traders as of ${formatDate(todayPK())} is ${formatMoney(balance)} (${balanceLabel(balance, kind)}). — Dr M Faheem 0304-4294952`;
+  const sign = await signOff(s.organizationId);
+  const waText = `${party.name}, your balance with ${sign.split(",")[0]} as of ${formatDate(todayPK())} is ${formatMoney(balance)} (${balanceLabel(balance, kind)}). — ${sign}`;
 
   return (
     <div className="space-y-4">

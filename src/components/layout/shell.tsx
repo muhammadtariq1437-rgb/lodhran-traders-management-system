@@ -12,8 +12,9 @@ function Icon({ name, className }: { name: string; className?: string }) {
   return C ? <C className={className} /> : null;
 }
 
-export function Shell({ nav, user, alerts, quickActions, demo, children }: {
+export function Shell({ nav, user, alerts, quickActions, demo, brand, notice, children }: {
   nav: NavSection[]; user: { name: string; role: string }; alerts: number; demo: boolean;
+  brand: { name: string; tagline: string }; notice: { tone: "warn" | "readonly"; text: string } | null;
   quickActions: { href: string; label: string; icon: string }[]; children: ReactNode;
 }) {
   const path = usePathname();
@@ -50,10 +51,10 @@ export function Shell({ nav, user, alerts, quickActions, demo, children }: {
   const sidebar = (
     <nav aria-label="Main" className="flex h-full flex-col">
       <div className={clsx("flex h-14 shrink-0 items-center gap-2 border-b border-white/10 px-3", collapsed && "lg:justify-center lg:px-0")}>
-        <img src="/brand/icon-mark.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/15" />
+        <img src="/api/brand/logo" alt="" className="size-8 rounded-lg bg-white object-contain ring-1 ring-white/15" />
         <div className={clsx("min-w-0 leading-tight", collapsed && "lg:hidden")}>
-          <p className="truncate text-sm font-extrabold tracking-wide text-white">LODHRAN TRADERS</p>
-          <p className="truncate text-[10px] text-soft/80">Poultry medicines</p>
+          <p className="truncate text-sm font-extrabold uppercase tracking-wide text-white">{brand.name}</p>
+          <p className="truncate text-[10px] text-soft/80">{brand.tagline}</p>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-2 py-3">
@@ -113,10 +114,11 @@ export function Shell({ nav, user, alerts, quickActions, demo, children }: {
         </div>
       )}
       <div className={clsx("flex min-w-0 flex-1 flex-col", collapsed ? "lg:pl-16" : "lg:pl-60")}>
+        {notice && <div role="status" className={clsx("no-print px-4 py-2 text-center text-sm font-semibold", notice.tone === "readonly" ? "bg-red-600 text-white" : "bg-amber-300 text-amber-950")}>{notice.text}</div>}
         {demo && <div className="no-print bg-amber-400 px-4 py-1 text-center text-xs font-semibold text-amber-950">DEMO ENVIRONMENT — fictional demonstration data. Do not enter real business records.</div>}
         <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white/95 px-3 backdrop-blur sm:px-4">
           <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
-          <img src="/brand/icon-mark.svg" alt="" className="size-7 rounded-md lg:hidden" />
+          <img src="/api/brand/logo" alt="" className="size-7 rounded-md bg-white object-contain lg:hidden" />
           <form action="/search" className="relative max-w-md flex-1" role="search">
             <label htmlFor="global-search" className="sr-only">Search customers, suppliers, medicines, bills</label>
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />

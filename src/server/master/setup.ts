@@ -11,12 +11,20 @@ import { createMoneyAccountTx } from "../finance/accounts";
 import { hashPasswordPlain } from "./password";
 
 /** Create a fully configured organization (idempotent per organization name is NOT assumed; call once). */
-export async function setupOrganization(tx: Tx, opts: { name?: string; demo?: boolean } = {}) {
+export type SetupOptions = {
+  name?: string; demo?: boolean; legacyBrand?: boolean;
+  /** "starter" = the 39 confirmed poultry medicine names (names only); "empty" = no medicines */
+  catalogue?: "starter" | "empty";
+  business?: Partial<{ representative: string; phones: string[]; tagline: string; address: string; email: string }>;
+};
+export async function setupOrganization(tx: Tx, opts: SetupOptions = {}) {
   clearAccountCache();
-  const [org] = await tx.insert(schema.organizations).values({ name: opts.name ?? "Lodhran Traders" }).returning();
+  const [org] = await tx.insert(schema.organizations).values({ name: opts.name ?? "Lodhran Traders", legacyBrand: !!opts.legacyBrand }).returning();
   const [branch] = await tx.insert(schema.branches).values({ organizationId: org.id, name: "Main Shop", code: "MAIN", isDefault: true }).returning();
   const settings = defaultSettings();
   settings.demo.enabled = !!opts.demo;
+  settings.business.name = opts.name ?? settings.business.name;
+  Object.assign(settings.business, opts.business ?? {});
   await tx.insert(schema.settings).values({ organizationId: org.id, data: settings });
   for (const r of DEFAULT_ROLES) {
     await tx.insert(schema.roles).values({ organizationId: org.id, key: r.key, name: r.name, description: r.description, permissions: r.permissions, isSystem: true });
@@ -40,7 +48,7 @@ export async function setupOrganization(tx: Tx, opts: { name?: string; demo?: bo
   await tx.insert(schema.customers).values({ organizationId: org.id, code: walkInCode, name: "Walk-in Cash Customer", isWalkIn: true, notes: "Cash sales only" });
 
   const cat = await tx.insert(schema.categories).values({ organizationId: org.id, name: "Poultry Medicines" }).returning();
-  for (const name of CONFIRMED_MEDICINES) {
+  for (const name of opts.catalogue === "empty" ? [] : CONFIRMED_MEDICINES) {
     const code = await nextNumber(tx, org.id, "product", settings.documents.prefixes.product, 4);
     await tx.insert(schema.products).values({
       organizationId: org.id, code, name, categoryId: cat[0].id, requiresConfiguration: true,

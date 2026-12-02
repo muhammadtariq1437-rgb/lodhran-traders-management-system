@@ -10,5 +10,6 @@ export async function loginAction(_: { error?: string } | undefined, fd: FormDat
   if (!parsed.success) return { error: "Enter your username and password." };
   const res = await login(parsed.data.username, parsed.data.password);
   if (!res.ok) return { error: res.error };
-  redirect("/");
+  // A temporary password goes straight to the change-password page (no bounce through the dashboard).
+  redirect(res.mustChangePassword ? "/account" : "/");
 }

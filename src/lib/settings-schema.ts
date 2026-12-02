@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const settingsSchema = z.object({
   business: z.object({
-    name: z.string().min(1).default("Lodhran Traders"),
-    representative: z.string().default("Dr M Faheem"),
-    phones: z.array(z.string()).default(["0304-4294952", "0340-8883009"]),
+    name: z.string().min(1).default("My Business"),
+    representative: z.string().default(""),
+    phones: z.array(z.string()).default([]),
     email: z.string().default(""),
     address: z.string().default(""), // unknown until supplied by the client
-    tagline: z.string().default("Dealers in All Kinds of Poultry Medicines"),
+    tagline: z.string().default("Poultry medicines"),
     footer: z.string().default("Thank you for your business."),
     currency: z.string().default("PKR"),
     timeZone: z.string().default("Asia/Karachi"),

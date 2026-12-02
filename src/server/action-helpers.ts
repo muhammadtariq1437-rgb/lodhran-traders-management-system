@@ -5,6 +5,7 @@ import { AppError, type ActionResult } from "@/lib/errors";
 import type { Permission } from "@/lib/permissions";
 import { assertUser, type SessionUser } from "./auth";
 import type { Ctx } from "./core/context";
+import { getAccess } from "./saas/access";
 
 export async function ctxFromSession(s: SessionUser): Promise<Ctx> {
   const h = await headers();
@@ -12,9 +13,14 @@ export async function ctxFromSession(s: SessionUser): Promise<Ctx> {
 }
 
 /** Wrap a server action body: authenticates, builds the domain context and turns errors into a safe result. */
-export async function runAction<T>(perms: Permission[], fn: (ctx: Ctx, session: SessionUser) => Promise<T>, message?: string): Promise<ActionResult<T>> {
+export async function runAction<T>(perms: Permission[], fn: (ctx: Ctx, session: SessionUser) => Promise<T>, message?: string, opts: { allowReadOnly?: boolean } = {}): Promise<ActionResult<T>> {
   try {
     const s = await assertUser(...perms);
+    if (!opts.allowReadOnly) {
+      // A business whose subscription has ended (or is paused) can view and download, but not add or change.
+      const access = await getAccess(s.organizationId);
+      if (access.mode === "readonly") throw new AppError(access.message ?? "This account is read-only.");
+    }
     const ctx = await ctxFromSession(s);
     const data = await fn(ctx, s);
     return { ok: true, data, message };

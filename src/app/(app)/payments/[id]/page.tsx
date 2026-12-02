@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signOff } from "@/server/saas/branding";
 import { say } from "@/lib/words";
 import { notFound } from "next/navigation";
 import { sql } from "drizzle-orm";
@@ -25,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!p) notFound();
   const allocs = await db.execute<{ doc_id: string; number: string; amount: string; type: string }>(sql`select pa.document_id doc_id, coalesce(s.number, pu.number) number, pa.amount, pa.document_type type from payment_allocations pa left join sales s on s.id=pa.document_id left join purchases pu on pu.id=pa.document_id where pa.payment_id=${id}`);
   const title = { receipt: "Payment received", supplier_payment: "Paid to supplier", customer_refund: "Refund to customer", supplier_refund: "Refund from supplier" }[p.kind] ?? "Payment";
-  const summary = `${p.party}: ${title.toLowerCase()} ${p.number} of ${formatMoney(p.amount)} on ${formatDate(p.date)}. — Lodhran Traders`;
+  const summary = `${p.party}: ${title.toLowerCase()} ${p.number} of ${formatMoney(p.amount)} on ${formatDate(p.date)}. — ${await signOff(s.organizationId)}`;
   return (
     <div className="space-y-4">
       <PageHeader title={`${title} ${p.number}`} crumbs={[{ href: "/payments", label: "Money received & paid" }, { label: p.number }]}

@@ -42,7 +42,7 @@ export async function changePasswordAction(fd: FormData) {
     if (o.next !== o.confirm) throw new AppError("New passwords do not match.");
     await changeOwnPassword(ctx, String(o.current ?? ""), String(o.next ?? ""));
     return {};
-  }, "Password changed.");
+  }, "Password changed.", { allowReadOnly: true });
 }
 export async function previewImportAction(fd: FormData) {
   return runAction(["data.import"], async (ctx) => {
@@ -71,4 +71,20 @@ export async function startFreshAction(confirm: string) {
     await startFresh(ctx);
     return {};
   }, "All demo data removed. You can now enter your real data.");
+}
+export async function uploadBrandAction(kind: "logo" | "stamp", fd: FormData) {
+  return runAction(["settings.manage"], async (ctx) => {
+    const { saveOrgAsset } = await import("@/server/saas/branding");
+    const f = fd.get("file");
+    if (!(f instanceof File)) throw new AppError("Choose a picture first.");
+    await saveOrgAsset(ctx, kind === "stamp" ? "stamp" : "logo", Buffer.from(await f.arrayBuffer()));
+    return {};
+  }, kind === "stamp" ? "Stamp saved. It will print on new bills." : "Logo saved.");
+}
+export async function removeBrandAction(kind: "logo" | "stamp") {
+  return runAction(["settings.manage"], async (ctx) => {
+    const { removeOrgAsset } = await import("@/server/saas/branding");
+    await removeOrgAsset(ctx, kind === "stamp" ? "stamp" : "logo");
+    return {};
+  });
 }

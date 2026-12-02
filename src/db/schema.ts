@@ -30,8 +30,66 @@ const createdBy = () => uuid("created_by").references(() => users.id);
 export const organizations = pgTable("organizations", {
   id: id(),
   name: text("name").notNull(),
+  // true for the first client (Lodhran Traders): keeps the built-in logo and stamp files when none is uploaded.
+  legacyBrand: boolean("legacy_brand").notNull().default(false),
   createdAt: createdAt(),
 });
+
+// ───────────────────────────── SaaS: platform owner, subscriptions, branding ─────────────────────────────
+/** People who run the SaaS (not users of any business). Separate table, separate cookie. */
+export const platformAdmins = pgTable("platform_admins", {
+  id: id(),
+  username: text("username").notNull(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  active: boolean("active").notNull().default(true),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("platform_admins_username").on(sql`lower(${t.username})`)]);
+
+export const platformSessions = pgTable("platform_sessions", {
+  id: id(),
+  adminId: uuid("admin_id").notNull().references(() => platformAdmins.id),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("platform_sessions_token").on(t.tokenHash)]);
+
+/** One row per business: what it pays and until when. paid_until null = never expires. */
+export const subscriptions = pgTable("subscriptions", {
+  organizationId: uuid("organization_id").primaryKey().references(() => organizations.id),
+  plan: text("plan").notNull().default("basic"), // trial | basic | business | lifetime | founder
+  billing: text("billing").notNull().default("monthly"), // monthly | yearly | one_time | free
+  price: money("price").notNull().default("0"),
+  status: text("status").notNull().default("active"), // active | suspended
+  paidUntil: date("paid_until"),
+  graceDays: integer("grace_days").notNull().default(7),
+  contactPhone: text("contact_phone"),
+  notes: text("notes"),
+  updatedAt: updatedAt(),
+});
+
+export const subscriptionPayments = pgTable("subscription_payments", {
+  id: id(),
+  organizationId: orgId(),
+  amount: money("amount").notNull(),
+  paidOn: date("paid_on").notNull(),
+  method: text("method").notNull(), // jazzcash | easypaisa | bank | cash
+  reference: text("reference"),
+  coversUntil: date("covers_until"),
+  note: text("note"),
+  recordedBy: text("recorded_by"),
+  createdAt: createdAt(),
+}, (t) => [index("subscription_payments_org").on(t.organizationId, t.paidOn), check("subscription_payments_amount_pos", sql`${t.amount} > 0`)]);
+
+/** Each business's own logo and stamp (printed on bills). */
+export const orgAssets = pgTable("org_assets", {
+  organizationId: orgId(),
+  kind: varchar("kind", { length: 10 }).notNull(), // logo | stamp
+  mime: varchar("mime", { length: 40 }).notNull(),
+  data: bytea("data").notNull(),
+  updatedAt: updatedAt(),
+}, (t) => [primaryKey({ columns: [t.organizationId, t.kind] })]);
 
 export const branches = pgTable("branches", {
   id: id(),
