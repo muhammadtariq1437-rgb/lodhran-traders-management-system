@@ -10,7 +10,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["@react-pdf/renderer", "exceljs"],
+  serverExternalPackages: ["@react-pdf/renderer", "pdfkit", "exceljs"],
+  // pdfkit loads its built-in fonts (Helvetica…) with a dynamic require that the file tracer cannot see.
+  // Without this, every PDF fails on Vercel with "Cannot load the standard font Helvetica".
+  outputFileTracingIncludes: {
+    "/api/pdf/**": ["./node_modules/pdfkit/js/standard-fonts/**", "./node_modules/pdfkit/js/data/**"],
+  },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
