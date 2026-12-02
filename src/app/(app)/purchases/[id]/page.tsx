@@ -36,7 +36,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {canCost && <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/purchase/${id}`} target="_blank" rel="noopener"><Printer className="size-4" />PDF</a>}
           {p.status === "posted" && s.permissions.has("purchases.return") && <ButtonLink variant="secondary" href={`/purchases/${id}/return`}><Undo2 className="size-4" />Return</ButtonLink>}
           {impact && impact.blockers.length === 0 && <ButtonLink variant="secondary" href={`/purchases/new?correct=${id}`}><Pencil className="size-4" />Correct</ButtonLink>}
-          {impact && <ReasonAction label="Cancel" title={`Void ${p.number}`} confirmLabel="Void purchase" action={voidPurchaseAction.bind(null, id)}
+          {impact && <ReasonAction label="Cancel" title={`Cancel ${p.number}`} confirmLabel="Cancel purchase" action={voidPurchaseAction.bind(null, id)}
             impact={impact.blockers.length ? <Alert tone="danger" title="Cannot void or correct yet">{impact.blockers.map((b) => <p key={b}>{b}</p>)}</Alert> : <Alert tone="warning" title="Impact preview"><p>Removes {impact.impact.stockRemoved.length} batch(es) from stock, reverses the payable and {formatMoney(impact.impact.immediatePaymentReversed)} paid at purchase.</p></Alert>} />}
         </>} />
       {p.status !== "posted" && <Alert tone="warning" title={`This purchase is ${p.status}`}>{p.correctionReason}</Alert>}

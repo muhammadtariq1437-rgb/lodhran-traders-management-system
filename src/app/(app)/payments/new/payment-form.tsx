@@ -53,7 +53,7 @@ export function PaymentForm({ kind, accounts, methods, today, preset }: { kind: 
       </section>
       <section className="card p-4">
         <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">Which bills is this money for? (optional)</h2>{(summary?.open.length ?? 0) > 0 && <Button size="sm" variant="secondary" type="button" onClick={autoAllocate}>Oldest first</Button>}</div>
-        {!summary ? <p className="text-sm text-muted">Choose the customer or supplier to see unpaid bills.</p> : summary.open.length === 0 ? <p className="text-sm text-muted">No open invoices. The payment will reduce the general balance{isReceipt ? " or become an advance" : " or become an advance paid"}.</p> : (
+        {!summary ? <p className="text-sm text-muted">Choose the customer or supplier to see unpaid bills.</p> : summary.open.length === 0 ? <p className="text-sm text-muted">No unpaid bills. This money goes to the {isReceipt ? "customer" : "supplier"} balance (if it is more than the balance, it is kept as an advance).</p> : (
           <ul className="divide-y divide-line">
             {summary.open.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
@@ -73,7 +73,7 @@ export function PaymentForm({ kind, accounts, methods, today, preset }: { kind: 
           const res = await postPaymentAction({ idempotencyKey: idem, kind, partyId: partyId!, date, amount: Number(amount), method, moneyAccountId: accountId, reference: reference || null, narration: narration || null,
             allocations: Object.entries(alloc).filter(([, v]) => Number(v) > 0).map(([documentId, v]) => ({ documentId, amount: Number(v) })) });
           if (res.ok) { toast("success", `${res.data.number} recorded.`); router.push(`/payments/${res.data.id}`); } else { setErr(res.error); toast("error", res.error); }
-        })}>{pending && <Loader2 className="size-4 animate-spin" />}{isReceipt ? "Save money received" : "Record payment"}</Button>
+        })}>{pending && <Loader2 className="size-4 animate-spin" />}{isReceipt ? "Save money received" : "Save payment"}</Button>
         <p className="mt-2 text-center text-[11px] text-muted">{isReceipt ? "Money received lowers the customer's balance. It is not profit." : "Paying a supplier lowers what you have to pay. It is not an expense."}</p>
       </section>
     </div>

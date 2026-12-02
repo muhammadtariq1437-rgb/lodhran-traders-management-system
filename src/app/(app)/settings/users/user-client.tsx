@@ -32,7 +32,7 @@ export function NewUserForm({ roles }: { roles: { id: string; name: string }[] }
         <Field label="Full name" required><Input name="name" required /></Field>
         <Field label="Username" required><Input name="username" required pattern="[A-Za-z0-9._\-]+" /></Field>
         <Field label="Email"><Input name="email" type="email" /></Field>
-        <Field label="Role"><Select name="roleId">{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+        <Field label="Role"><Select name="roleId" defaultValue={roles.find((r) => /^sales/i.test(r.name))?.id ?? roles[roles.length - 1]?.id}>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
       </div>
       {err && <p className="mt-2 text-sm text-danger" role="alert">{err}</p>}
       <div className="mt-3 flex justify-end"><Button disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />}Create user</Button></div>

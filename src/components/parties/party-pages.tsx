@@ -127,7 +127,7 @@ export async function PartyDetail({ kind, s, id, sp }: { kind: Kind; s: SessionU
           {!opening && manage && (
             <details className="mt-3 rounded-lg border border-dashed border-line p-3">
               <summary className="cursor-pointer text-sm font-semibold text-primary">Record opening balance</summary>
-              <ActionForm action={openingAction.bind(null, kind, id)} submitLabel="Post opening balance" className="mt-3">
+              <ActionForm action={openingAction.bind(null, kind, id)} submitLabel="Save old balance" className="mt-3">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="Amount (Rs)" required><Input name="amount" type="number" min="0.01" step="0.01" required /></Field>
                   <Field label="Type"><Select name="direction"><option value="due">{kind === "customer" ? "Customer owes us" : "We owe supplier"}</option><option value="advance">Paid in advance</option></Select></Field>

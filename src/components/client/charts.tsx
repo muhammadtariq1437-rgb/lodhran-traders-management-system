@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const fmt = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(0)}k` : String(v));
@@ -9,9 +10,14 @@ export const CHART_COLORS = ["#243B80", "#6366F1", "#A5B4FC", "#15803D", "#B4530
 type Series = { key: string; label: string; color?: string };
 
 export function TrendChart({ data, series, type = "bar", height = 240, xKey = "month" }: { data: Record<string, string | number>[]; series: Series[]; type?: "bar" | "line"; height?: number; xKey?: string }) {
+  // Draw the chart only in the browser: Recharts creates internal ids from a counter that differs between
+  // the server and the browser, which caused an intermittent "hydration" error on the dashboard.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const rows = data.map((d) => ({ ...d, ...Object.fromEntries(series.map((s) => [s.key, Number(d[s.key] ?? 0)])) }));
   const allZero = rows.every((r) => series.every((s) => !Number(r[s.key])));
   if (!rows.length || allZero) return <div className="flex items-center justify-center text-sm text-muted" style={{ height }}>No activity in this period yet.</div>;
+  if (!mounted) return <div style={{ height }} aria-hidden />;
   const common = (
     <>
       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />

@@ -56,7 +56,7 @@ export function ReturnForm({ kind, docId, rows, accounts, today, minDate, action
             const input = kind === "sale" ? { saleId: docId, date, reason, settlement, refundAccountId: settlement === "refund" ? acc : null, lines } : { purchaseId: docId, date, reason, settlement, refundAccountId: settlement === "refund" ? acc : null, lines };
             const res = await action(input as never);
             if (res.ok) { toast("success", `${res.data.number} saved.`); router.push(`${redirectBase}/${res.data.id}`); } else { setErr(res.error); toast("error", res.error); }
-          })}>{pending && <Loader2 className="size-4 animate-spin" />}Post return</Button>
+          })}>{pending && <Loader2 className="size-4 animate-spin" />}Save return</Button>
         </div>
       </div>
     </div>

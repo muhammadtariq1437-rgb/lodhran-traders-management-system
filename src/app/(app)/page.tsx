@@ -132,7 +132,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Recent transactions" padded={false} actions={<Link href="/reports" className="link text-xs">All reports</Link>}>
-          {d.recent.length === 0 ? <EmptyState title="No transactions yet" description="Post your first purchase or sale to see activity here." /> : (
+          {d.recent.length === 0 ? <EmptyState title="No transactions yet" description="Make your first bill or add stock to see activity here." /> : (
             <Table>
               <thead><tr><th className="th">Date</th><th className="th">Ref</th><th className="th">Type</th><th className="th">Customer / supplier</th><th className="th text-right">Amount</th></tr></thead>
               <tbody>

@@ -69,7 +69,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
             const d = JSON.parse(raw);
             if (d?.lines?.length && d.date) {
               src = d.lines; setCustomerId(d.customerId); setCustomerLabel(d.customerLabel); setInvoiceDiscount(d.invoiceDiscount ?? "0"); setNarration(d.narration ?? "");
-              toast("info", "Restored your unsaved sale draft.");
+              toast("info", "Your unsaved bill was brought back. Press Clear bill to start a new one.");
             }
           }
         } catch { /* ignore unreadable draft */ }
@@ -192,6 +192,12 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
       if (res.ok) {
         const d = res.data as { id: string; number: string; total?: string; grandBalance?: string };
         try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+        if (correction) {
+          // The old bill is now "corrected", so this page can no longer edit it: open the new bill instead.
+          toast("success", `Corrected bill ${d.number} saved. The old bill ${correction.number} is kept as corrected.`);
+          router.replace(`/sales/${d.id}`);
+          return;
+        }
         setDone({ id: d.id, number: d.number, total: d.total ?? "", grand: d.grandBalance ?? "" });
         toast("success", `Bill ${d.number} saved.`);
         router.refresh();
@@ -202,6 +208,7 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
   function reset() {
     setLines([emptyLine()]); setInvoiceDiscount("0"); setPaid("0"); setSaleType("cash"); setReference(""); setReceivedFrom(""); setNarration("");
     setOverrideReason(""); setCustomerId(walkIn.id); setCustomerLabel(walkIn.name); setIdem(newKey()); setDone(null); setError(null);
+    setShowBillDisc(false); try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
   }
 
   return (
@@ -233,7 +240,10 @@ export function PosForm({ walkIn, accounts, methods, tax, perms, today, correcti
         <section className="card">
           <header className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-sm font-semibold">Medicines on this bill</h2>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setLines((l) => [...l, emptyLine()])}><Plus className="size-4" />Add another medicine</Button>
+            <div className="flex gap-2">
+              {!correction && (lines.some((l) => l.variantId) || customerId !== walkIn.id) && <Button type="button" size="sm" variant="ghost" onClick={reset}><X className="size-4" />Clear bill</Button>}
+              <Button type="button" size="sm" variant="secondary" onClick={() => setLines((l) => [...l, emptyLine()])}><Plus className="size-4" />Add another medicine</Button>
+            </div>
           </header>
           <div className="divide-y divide-line">
             {lines.map((l, idx) => (

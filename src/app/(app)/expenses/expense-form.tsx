@@ -8,7 +8,7 @@ export function ExpenseForm({ action, categories, accounts, methods, today, valu
   values?: { date: string; categoryId: string; description: string; amount: string; moneyAccountId: string; method: string; payee: string | null; narration: string | null; notes: string | null }; correction?: boolean;
 }) {
   return (
-    <ActionForm action={action} submitLabel={correction ? "Post correction" : "Record expense"} redirectTo={(d) => `/expenses/${(d as { id: string }).id}`} className="card p-5">
+    <ActionForm action={action} submitLabel={correction ? "Save correction" : "Record expense"} redirectTo={(d) => `/expenses/${(d as { id: string }).id}`} className="card p-5">
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Category" required><Select name="categoryId" defaultValue={values?.categoryId} required>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label="Date" required><Input name="date" type="date" defaultValue={values?.date ?? today} max={today} required /></Field>

@@ -119,7 +119,7 @@ export function PurchaseForm({ accounts, methods, today, taxEnabled, initial, co
               const fr = idx >= 0 ? calc.capital[idx] : D(0);
               return (
                 <div key={l.key} className="p-4">
-                  <div className="grid gap-2 md:grid-cols-[minmax(150px,1fr)_90px_80px_100px_auto]">
+                  <div className="grid gap-2 md:grid-cols-[minmax(150px,1fr)_110px_80px_100px_auto]">
                     <Field label={`Medicine ${i + 1}`}><Combobox value={l.variantId} selectedLabel={l.label} search={(q) => searchVariants(q, "purchase")} onChange={async (v, o) => {
                       if (!v) return upd(l.key, { variantId: null });
                       const d = await variantDetail(v, null);

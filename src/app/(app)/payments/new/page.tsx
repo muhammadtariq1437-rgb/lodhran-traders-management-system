@@ -6,7 +6,7 @@ import { isUuid } from "@/lib/paging";
 import { PageHeader } from "@/components/ui";
 import { PaymentForm } from "./payment-form";
 
-export const metadata = { title: "Record payment" };
+export const metadata = { title: "Payment" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ kind?: string; party?: string }> }) {
   const sp = await searchParams;
   const kind = sp.kind === "supplier_payment" ? "supplier_payment" : "receipt";

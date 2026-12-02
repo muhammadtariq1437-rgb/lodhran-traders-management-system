@@ -32,7 +32,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         description={<span className="flex items-center gap-2"><StatusBadge status={p.status} />{formatDate(p.date)} · recorded by {p.user ?? "system"} {formatDateTime(p.created_at)}</span>}
         actions={<>
           <a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/payment/${id}?size=A5`} target="_blank" rel="noopener"><Printer className="size-4" />Slip</a>
-          {p.status === "posted" && !p.source_type && s.permissions.has("payments.correct") && <ReasonAction label="Cancel" title={`Void ${p.number}`} action={voidPaymentAction.bind(null, id)} confirmLabel="Cancel" description="The payment is cancelled and the balances go back to how they were. The record is kept as cancelled." />}
+          {p.status === "posted" && !p.source_type && s.permissions.has("payments.correct") && <ReasonAction label="Cancel" title={`Cancel ${p.number}`} action={voidPaymentAction.bind(null, id)} confirmLabel="Cancel" description="The payment is cancelled and the balances go back to how they were. The record is kept as cancelled." />}
         </>} />
       {p.source_type && <Alert tone="info">This was saved with a {say(p.source_type)}. To change it, correct that record.</Alert>}
       <div className="grid gap-4 lg:grid-cols-2">

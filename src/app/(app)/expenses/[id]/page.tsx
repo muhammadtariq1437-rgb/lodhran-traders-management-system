@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <div className="space-y-4">
       <PageHeader title={`Expense ${e.number}`} crumbs={[{ href: "/expenses", label: "Expenses" }, { label: e.number }]} description={<span className="flex items-center gap-2"><StatusBadge status={e.status} />{formatDate(e.date)} · by {e.user ?? "system"} {formatDateTime(e.created_at)}</span>}
         actions={<><a className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50" href={`/api/pdf/expense/${id}?size=A5`} target="_blank" rel="noopener"><Printer className="size-4" />Slip</a>
-          {canEdit && <ReasonAction label="Cancel" title={`Void ${e.number}`} action={voidExpenseAction.bind(null, id)} confirmLabel="Void expense" description="Cancels this expense and puts the money back in the account." />}</>} />
+          {canEdit && <ReasonAction label="Cancel" title={`Cancel ${e.number}`} action={voidExpenseAction.bind(null, id)} confirmLabel="Cancel expense" description="Cancels this expense and puts the money back in the account." />}</>} />
       {e.status !== "posted" && <Alert tone="warning" title={`This expense is ${e.status}`}>{e.correction_reason}</Alert>}
       {e.purchase_id && <Alert tone="info">Freight expensed from <Link className="link" href={`/purchases/${e.purchase_id}`}>a purchase</Link>. Correct the purchase to change it.</Alert>}
       {e.corrects_id && <Alert tone="info">This expense corrects <Link className="link" href={`/expenses/${e.corrects_id}`}>an earlier entry</Link>.</Alert>}

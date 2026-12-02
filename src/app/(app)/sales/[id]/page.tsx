@@ -53,7 +53,7 @@ export default async function SaleDetail({ params }: { params: Promise<{ id: str
           {sale.status === "posted" && s.permissions.has("sales.return") && <ButtonLink variant="secondary" href={`/sales/${id}/return`}><Undo2 className="size-4" />Return</ButtonLink>}
           {sale.status === "posted" && s.permissions.has("sales.correct") && <ButtonLink variant="secondary" href={`/pos?correct=${id}`}><Pencil className="size-4" />Correct</ButtonLink>}
           {impact && (
-            <ReasonAction label="Cancel" title={`Void ${sale.number}`} confirmLabel="Cancel bill" action={voidSaleAction.bind(null, id)}
+            <ReasonAction label="Cancel" title={`Cancel ${sale.number}`} confirmLabel="Cancel bill" action={voidSaleAction.bind(null, id)}
               description="Cancelling puts the stock back and removes the sale and any payment taken with it. The bill is kept in the records as cancelled."
               impact={impact.blockers.length ? <Alert tone="danger" title="Cannot void yet">{impact.blockers.map((b) => <p key={b}>{b}</p>)}</Alert> : (
                 <Alert tone="warning" title="Impact preview">
