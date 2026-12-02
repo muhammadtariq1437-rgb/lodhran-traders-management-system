@@ -1,0 +1,18 @@
+{
+  "Entering your first real bill": "Let's enter your first real bill.",
+  "Remove all demo data — once only": "First, remove all the demo data. You do this only once. Go to More options, then Backup and demo, type START FRESH, and press the button.",
+  "Everything is now zero. The DEMO banner is gone.": "Everything is now zero, and the demo banner is gone.",
+  "Set the rate and stock for Immuno Shield": "Open Medicines and rates, and press Set rate on Immuno Shield. It is sold as a can of 5 litres. Sale rate twenty one thousand five hundred, purchase rate eighteen thousand seven hundred seventy three, eight cans, with the batch number from the supplier bill.",
+  "Now the same for Bonivin": "Now the same for Bonivin. Sale rate fifteen thousand, purchase rate eleven thousand seven hundred ninety eight, eight cans.",
+  "Both medicines now have rates and 8 cans in stock": "Both medicines now have rates, and eight cans in stock.",
+  "New customer? Press the person button next to Customer": "Now open New bill. For a new customer, press the person button, write the name, and press Create.",
+  "Set the bill date": "Set the bill date.",
+  "Add Immuno Shield: 8 cans, then pick the batch": "Type Immuno Shield, enter eight cans, and pick the batch.",
+  "Add Bonivin: 8 cans and its batch": "Press Add another medicine, and do the same for Bonivin.",
+  "He pays later, so choose Credit": "He will pay later, so choose Credit.",
+  "Write the note on the bill: Rent Paid": "Open More details, and write the note: Rent Paid.",
+  "Total 292,000. Press Save bill": "The total is two lakh ninety two thousand. Press Save bill.",
+  "Bill saved. Ch. Tahir sb now has 292,000 to pay": "The bill is saved. Chaudhry Tahir sahib now has two lakh ninety two thousand to pay.",
+  "The bill is ready to print or send on WhatsApp": "The bill is ready to print, or send on WhatsApp.",
+  "Done. Enter tomorrow's bills the same way.": "That's it. Enter tomorrow's bills the same way. If the medicine already has a rate, just add its stock and make the bill."
+}

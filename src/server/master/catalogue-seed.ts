@@ -11,6 +11,7 @@ export const DEFAULT_UNITS = [
   { code: "packet", name: "Packet", allowsFraction: false },
   { code: "box", name: "Box", allowsFraction: false },
   { code: "carton", name: "Carton", allowsFraction: false },
+  { code: "can", name: "Can", allowsFraction: false },
   { code: "piece", name: "Piece", allowsFraction: false },
   { code: "g", name: "Gram (g)", allowsFraction: true },
   { code: "kg", name: "Kilogram (kg)", allowsFraction: true },

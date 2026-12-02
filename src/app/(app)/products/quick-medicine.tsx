@@ -14,7 +14,7 @@ export type QuickPreset = { productId: string; name: string; unitId?: string; pa
 export function QuickMedicine({ units, preset, label, variant = "primary", size = "md", canStock, startOpen = false }: {
   units: Unit[]; preset?: QuickPreset; label: string; variant?: "primary" | "secondary" | "accent"; size?: "sm" | "md" | "lg"; canStock: boolean; startOpen?: boolean;
 }) {
-  const sold = units.filter((u) => ["bottle", "packet", "box", "piece", "carton"].includes(u.code));
+  const sold = units.filter((u) => ["bottle", "can", "packet", "box", "piece", "carton"].includes(u.code));
   const [open, setOpen] = useState(startOpen);
   const [name, setName] = useState(preset?.name ?? "");
   const [unitId, setUnitId] = useState(preset?.unitId ?? sold[0]?.id ?? units[0]?.id ?? "");
@@ -24,6 +24,7 @@ export function QuickMedicine({ units, preset, label, variant = "primary", size 
   const [qty, setQty] = useState("");
   const [batch, setBatch] = useState("");
   const [expiry, setExpiry] = useState("");
+  const [stockDate, setStockDate] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const toast = useToast();
@@ -52,6 +53,7 @@ export function QuickMedicine({ units, preset, label, variant = "primary", size 
                 <Field htmlFor="qm-batch" label="Batch no."><Input id="qm-batch" value={batch} onChange={(e) => setBatch(e.target.value)} placeholder="auto" /></Field>
                 <Field htmlFor="qm-exp" label="Expiry"><Input id="qm-exp" type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} /></Field>
               </div>
+              <div className="mt-2 w-48"><Field htmlFor="qm-sdate" label="Stock date" hint="Leave empty for today"><Input id="qm-sdate" type="date" value={stockDate} onChange={(e) => setStockDate(e.target.value)} /></Field></div>
               <p className="mt-1 text-xs text-muted">Later stock is added with “Add stock (purchase)”.</p>
             </div>
           )}
@@ -59,8 +61,8 @@ export function QuickMedicine({ units, preset, label, variant = "primary", size 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="button" size="lg" disabled={pending || !(Number(saleRate) > 0) || (!preset && name.trim().length < 2)} onClick={() => start(async () => {
-              const r = await quickMedicineAction({ productId: preset?.productId ?? null, name: preset ? undefined : name, unitId, packing: packing || null, saleRate: Number(saleRate), purchaseRate: purchaseRate === "" ? null : Number(purchaseRate), stockQty: qty === "" ? null : Number(qty), batchNo: batch || null, expiryDate: expiry || null } as never);
-              if (r.ok) { toast("success", r.message ?? "Saved."); setOpen(false); if (!preset) { setName(""); setPacking(""); setSaleRate(""); setPurchaseRate(""); } setQty(""); setBatch(""); setExpiry(""); router.refresh(); }
+              const r = await quickMedicineAction({ productId: preset?.productId ?? null, name: preset ? undefined : name, unitId, packing: packing || null, saleRate: Number(saleRate), purchaseRate: purchaseRate === "" ? null : Number(purchaseRate), stockQty: qty === "" ? null : Number(qty), batchNo: batch || null, expiryDate: expiry || null, stockDate: stockDate || null } as never);
+              if (r.ok) { toast("success", r.message ?? "Saved."); setOpen(false); if (!preset) { setName(""); setPacking(""); setSaleRate(""); setPurchaseRate(""); } setQty(""); setBatch(""); setExpiry(""); setStockDate(""); router.refresh(); }
               else { setErr(r.error); toast("error", r.error); }
             })}>{pending && <Loader2 className="size-4 animate-spin" />}Save</Button>
           </div>

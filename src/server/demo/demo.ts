@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { CONFIRMED_MEDICINES } from "../master/catalogue-seed";
+import { db, schema, type Tx } from "@/db";
 import { AppError } from "@/lib/errors";
 import { addDays, todayPK } from "@/lib/dates";
 import { type Ctx, requirePerm } from "../core/context";
@@ -158,15 +159,10 @@ export async function seedDemoData(ctx: Ctx) {
   await postAdjustment(ctx, { date: t, type: "quarantine", reason: "Demo: label check pending", lines: [{ batchId: C2.id, quantity: 1 }] });
 }
 
-/** Admin-only demo reset. Preserves the 39-name catalogue (and any client-configured variants), users, roles, settings and audit history. */
-export async function resetDemo(ctx: Ctx) {
-  requirePerm(ctx, "demo.reset");
-  if (process.env.APP_ENV === "production") throw new AppError("Demo reset is disabled in production.");
-  const settings = await db.query.settings.findFirst({ where: eq(schema.settings.organizationId, ctx.organizationId) });
-  if (!(settings?.data as { demo?: { enabled?: boolean } })?.demo?.enabled) throw new AppError("This organization is not a demo organization.");
-  await db.transaction(async (tx) => {
-    // Delete strictly within this organization (never TRUNCATE: other organizations/databases must be untouched).
-    const org = ctx.organizationId;
+
+/** Deletes every transaction of one organization (never TRUNCATE: other organizations must be untouched). */
+async function wipeTransactions(tx: Tx, organizationId: string) {
+    const org = organizationId;
     const steps = [
       sql`delete from sale_return_lines where return_id in (select id from sale_returns where organization_id=${org})`,
       sql`delete from sale_returns where organization_id=${org}`,
@@ -197,9 +193,52 @@ export async function resetDemo(ctx: Ctx) {
       sql`delete from notifications where organization_id=${org}`,
     ];
     for (const st of steps) await tx.execute(st);
-    await tx.execute(sql`delete from variant_units where variant_id in (select id from product_variants where is_demo and organization_id=${org})`);
-    await tx.execute(sql`delete from product_variants where is_demo and organization_id=${org}`);
-    await tx.execute(sql`delete from products where is_demo and organization_id=${org}`);
+}
+
+/**
+ * Owner-only, one-way switch from demo to real use: removes all demo/test data (transactions, customers,
+ * suppliers, extra cash/bank accounts, every medicine packing and rate, and medicines that are not on the
+ * client's confirmed list), turns demo mode off and keeps users, roles, settings, the 39 confirmed names
+ * and the audit log. Works in production on purpose.
+ */
+export async function startFresh(ctx: Ctx) {
+  requirePerm(ctx, "demo.reset");
+  await db.transaction(async (tx) => {
+    const org = ctx.organizationId;
+    await wipeTransactions(tx, org);
+    await tx.execute(sql`delete from variant_units where variant_id in (select id from product_variants where organization_id=${org})`);
+    await tx.execute(sql`delete from product_variants where organization_id=${org}`);
+    const keep = CONFIRMED_MEDICINES.map((n) => n.toLowerCase());
+    await tx.execute(sql`delete from products where organization_id=${org} and (is_demo or lower(name) not in ${keep})`);
+    await tx.execute(sql`delete from customers where organization_id=${org} and not is_walk_in`);
+    await tx.execute(sql`delete from suppliers where organization_id=${org}`);
+    await tx.execute(sql`delete from money_accounts where organization_id=${org} and not is_default_cash`);
+    await tx.execute(sql`delete from ledger_accounts la where la.organization_id=${org} and la.system_key is null and la.type='asset'
+      and not exists (select 1 from money_accounts m where m.ledger_account_id = la.id)`);
+    await tx.execute(sql`delete from number_sequences where organization_id=${org} and key <> 'product'`);
+    await tx.execute(sql`insert into number_sequences (organization_id, key, next_value)
+      select ${org}, 'customer', count(*) + 1 from customers where organization_id=${org}`);
+    await tx.execute(sql`delete from categories c where c.organization_id=${org} and not exists (select 1 from products p where p.category_id=c.id)`);
+    await tx.execute(sql`delete from manufacturers m where m.organization_id=${org} and not exists (select 1 from products p where p.manufacturer_id=m.id)`);
+    await tx.execute(sql`update products set requires_configuration = true where organization_id=${org}`);
+    await tx.execute(sql`insert into units (organization_id, code, name, allows_fraction) values (${org}, 'can', 'Can', false) on conflict do nothing`);
+    await tx.execute(sql`update settings set data = jsonb_set(data, '{demo,enabled}', 'false'::jsonb) where organization_id=${org}`);
+    await audit(tx, ctx, { action: "start_fresh", entity: "organization", entityId: org, reason: "Owner removed all demo data to start real use" });
+  });
+  clearAccountCache();
+}
+
+/** Admin-only demo reset. Preserves the 39-name catalogue (and any client-configured variants), users, roles, settings and audit history. */
+export async function resetDemo(ctx: Ctx) {
+  requirePerm(ctx, "demo.reset");
+  if (process.env.APP_ENV === "production") throw new AppError("Demo reset is disabled in production.");
+  const settings = await db.query.settings.findFirst({ where: eq(schema.settings.organizationId, ctx.organizationId) });
+  if (!(settings?.data as { demo?: { enabled?: boolean } })?.demo?.enabled) throw new AppError("This organization is not a demo organization.");
+  await db.transaction(async (tx) => {
+    await wipeTransactions(tx, ctx.organizationId);
+    await tx.execute(sql`delete from variant_units where variant_id in (select id from product_variants where is_demo and organization_id=${ctx.organizationId})`);
+    await tx.execute(sql`delete from product_variants where is_demo and organization_id=${ctx.organizationId}`);
+    await tx.execute(sql`delete from products where is_demo and organization_id=${ctx.organizationId}`);
     await tx.execute(sql`delete from customers where organization_id=${ctx.organizationId} and not is_walk_in`);
     await tx.execute(sql`delete from suppliers where organization_id=${ctx.organizationId}`);
     await tx.execute(sql`delete from money_accounts where organization_id=${ctx.organizationId} and not is_default_cash`);

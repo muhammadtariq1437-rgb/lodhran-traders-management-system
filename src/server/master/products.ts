@@ -229,6 +229,7 @@ export const quickMedicineSchema = z.object({
   stockQty: optNum,
   batchNo: optText(60),
   expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("")).transform((v) => v || null),
+  stockDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("")).transform((v) => v || null),
 });
 
 /**
@@ -262,7 +263,7 @@ export async function quickSetupMedicine(ctx: Ctx, input: z.input<typeof quickMe
     if (data.stockQty && data.stockQty > 0) {
       await postOpeningStock(ctx, {
         variantId: saved.id, batchNo: data.batchNo || `OPEN-${todayPK().replace(/-/g, "")}`, quantity: data.stockQty,
-        unitCost: data.purchaseRate ?? null, saleRate: data.saleRate, expiryDate: data.expiryDate, date: todayPK(),
+        unitCost: data.purchaseRate ?? null, saleRate: data.saleRate, expiryDate: data.expiryDate, date: data.stockDate ?? todayPK(),
       } as never, { tx });
     }
     return { productId, variantId: saved.id };

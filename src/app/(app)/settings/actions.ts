@@ -2,7 +2,7 @@
 import { runAction, formToObject } from "@/server/action-helpers";
 import { changeOwnPassword, createUser, resetUserPassword, saveLookup, updateRolePermissions, updateSettings, updateUser } from "@/server/admin";
 import { commitImport, parseUpload, previewImport, type ImportKind, IMPORT_KINDS } from "@/server/imports";
-import { resetDemo } from "@/server/demo/demo";
+import { resetDemo, startFresh } from "@/server/demo/demo";
 import { AppError } from "@/lib/errors";
 
 const list = (v: unknown) => String(v ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
@@ -64,4 +64,11 @@ export async function demoResetAction(confirm: string) {
     await resetDemo(ctx);
     return {};
   }, "Demo data reset. The 39-name catalogue, users and settings were preserved.");
+}
+export async function startFreshAction(confirm: string) {
+  return runAction(["demo.reset"], async (ctx) => {
+    if (confirm !== "START FRESH") throw new AppError('Type "START FRESH" to confirm.');
+    await startFresh(ctx);
+    return {};
+  }, "All demo data removed. You can now enter your real data.");
 }
