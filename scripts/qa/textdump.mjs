@@ -2,7 +2,7 @@
 import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-const page = await b.newPage({ viewport: { width: 1366, height: 900 } }); const base = "http://localhost:3000";
+const page = await b.newPage({ viewport: { width: 1366, height: 900 } }); const base = process.env.BASE || "http://localhost:3000";
 await page.goto(base + "/login"); await page.fill("#username", "owner"); await page.fill("#password", process.env.OWNER_PASS);
 await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login")), page.click("form button")]);
 const list = ["/", "/pos", "/sales", "/sales/returns", "/products", "/products/new", "/customers", "/customers/new", "/suppliers", "/suppliers/new", "/purchases", "/purchases/new", "/purchases/returns", "/payments", "/payments/new?kind=receipt", "/payments/new?kind=supplier_payment", "/expenses", "/expenses/new", "/accounts", "/inventory", "/inventory/movements", "/inventory/adjustments", "/inventory/adjustments/new", "/inventory/alerts", "/inventory/exceptions", "/profit-loss", "/reports", "/settings", "/settings/users", "/settings/audit", "/settings/data", "/settings/backup", "/account"];

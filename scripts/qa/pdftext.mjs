@@ -2,7 +2,7 @@
 import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-const page = await b.newPage(); const base = "http://localhost:3000";
+const page = await b.newPage(); const base = process.env.BASE || "http://localhost:3000";
 await page.goto(base + "/login"); await page.fill("#username", "owner"); await page.fill("#password", process.env.OWNER_PASS);
 await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login")), page.click("form button")]);
 const first = async (list, re) => { await page.goto(base + list); return (await page.$$eval("main a", (a) => a.map((x) => x.getAttribute("href")))).find((h) => re.test(h)); };
